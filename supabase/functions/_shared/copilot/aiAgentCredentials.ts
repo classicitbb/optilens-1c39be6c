@@ -15,7 +15,8 @@ export type ProviderCredentials = { apiKey: string; model: string; source: "sett
 
 const ENV_FALLBACK: Record<string, { key: string; model: string }> = {
   anthropic: { key: "ANTHROPIC_API_KEY", model: "PORTAL_COPILOT_CLAUDE_MODEL" },
-  openai: { key: "OPENAI_API_KEY", model: "CRM_RESEARCH_OPENAI_MODEL" },
+  // No env fallback for OpenAI: web research uses the Lovable AI Gateway.
+  openai: { key: "", model: "" },
 };
 
 export const resolveProviderCredentials = async (
@@ -24,7 +25,7 @@ export const resolveProviderCredentials = async (
   fallbackModel?: unknown,
 ): Promise<ProviderCredentials> => {
   const env = ENV_FALLBACK[provider];
-  const envModel = Deno.env.get(env.model)?.trim() || "";
+  const envModel = env.model ? Deno.env.get(env.model)?.trim() || "" : "";
   const { data, error } = await db.rpc("get_ai_agent_credentials", { p_provider: provider });
   if (!error) {
     const row = Array.isArray(data) ? data[0] : data;
@@ -33,7 +34,7 @@ export const resolveProviderCredentials = async (
       return { apiKey, model: stringValue(row?.model, 160) || stringValue(fallbackModel, 160) || envModel, source: "settings" };
     }
   }
-  const apiKey = Deno.env.get(env.key)?.trim() || "";
+  const apiKey = env.key ? Deno.env.get(env.key)?.trim() || "" : "";
   return { apiKey, model: stringValue(fallbackModel, 160) || envModel, source: apiKey ? "env" : "none" };
 };
 

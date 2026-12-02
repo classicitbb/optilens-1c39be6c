@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { buildResearchQuery, parseResearchSources, researchPublicWeb } from "../../../supabase/functions/_shared/enrichment/publicWebResearch";
+import { describe, expect, it } from "vitest";
+import { buildResearchQuery, parseResearchSources, buildResearchRequest } from "../../../supabase/functions/_shared/enrichment/publicWebResearch";
 
 describe("Public web contact research", () => {
   it("uses company and location context to distinguish people", () => {
@@ -39,20 +39,7 @@ describe("Public web contact research", () => {
     expect(sources).toHaveLength(8);
     expect(sources[1].emails).toEqual(["person1@example.com"]);
   });
-  it("uses the Responses web search tool and accepts only cited results", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(answer("Email alex@example.com [1]", [citation("https://example.com", 23, 26)]))));
-    try {
-      await researchPublicWeb("test-key", "Alex Example", "configured-model");
-      expect(fetchMock.mock.calls[0][0]).toBe("https://api.openai.com/v1/responses");
-      expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({ model: "configured-model", store: false, tools: [{ type: "web_search", search_context_size: "medium" }], tool_choice: "required", max_tool_calls: 4, max_output_tokens: 2500 });
-      expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
-    } finally { fetchMock.mockRestore(); }
-  });
-  it("bounds the provider request and reports failures without exposing its response body", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("private-provider-details", { status: 402 }));
-    try {
-      await expect(researchPublicWeb("test-key", "Alex Example")).rejects.toThrow("Public web search failed (402)");
-      expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({ store: false, max_tool_calls: 4 });
-    } finally { fetchMock.mockRestore(); }
+  it("asks the gateway for required, bounded web search on the research model", () => {
+    expect(buildResearchRequest("Alex Example")).toMatchObject({ model: "openai/gpt-5.5", tools: [{ type: "web_search", search_context_size: "medium" }], tool_choice: "required", max_tool_calls: 4, max_output_tokens: 2500 });
   });
 });

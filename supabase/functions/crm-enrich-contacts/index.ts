@@ -19,7 +19,7 @@ import { resolveProviderCredentials } from "../_shared/copilot/aiAgentCredential
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendSmtpEmail, getSmtpConfig } from "../_shared/email/smtp.ts";
 import { enrichContact, type EnrichableContact, type TriggerSource } from "../_shared/enrichment/contactEnrichment.ts";
-import { buildResearchQuery, type PublicWebSource } from "../_shared/enrichment/publicWebResearch.ts";
+import { buildResearchQuery, RESEARCH_MODEL, type PublicWebSource } from "../_shared/enrichment/publicWebResearch.ts";
 import { AmbiguousMatchError, researchProvider, type ResearchProvider } from "../_shared/enrichment/combinedResearch.ts";
 
 const corsPolicy = createCorsPolicy({
@@ -104,10 +104,10 @@ Deno.serve(async (req) => {
 
   const research = body.mode === "research";
   if (research && triggerSource !== "manual") return reply(400, { error: "Public web research requires an administrator request." });
-  const apiKey = research ? (Deno.env.get("OPENAI_API_KEY") ?? "").trim() : await resolvePlacesKey(db);
+  const apiKey = research ? "" : await resolvePlacesKey(db);
   const researchPlacesKey = research ? await resolvePlacesKey(db) : "";
-  if (!apiKey && !researchPlacesKey) return reply(503, { error: research
-    ? "Public research needs OPENAI_API_KEY or a Google Places credential configured on the server."
+  if (!research && !apiKey) return reply(503, { error: research
+    ? ""
     : "Google Places is not configured. Add a google_places credential in Lead Settings." });
 
   // Spend guard. Counts every attempt, including no-match and error ones,
@@ -132,13 +132,13 @@ Deno.serve(async (req) => {
     if (error) return reply(500, { error: error.message });
     if (!contact) return reply(404, { error: "Contact not found" });
     const query = buildResearchQuery(contact);
-    const model = (Deno.env.get("CRM_RESEARCH_OPENAI_MODEL") ?? "").trim() || "gpt-5.5";
+    const model = RESEARCH_MODEL;
     const providers: { provider: ResearchProvider; key: string }[] = [];
     const warnings: string[] = [];
     if (researchPlacesKey) providers.push({ provider: "google_places", key: researchPlacesKey });
     else warnings.push("Google Places is not configured; only web research is available.");
-    if (apiKey) providers.push({ provider: "openai_web_search", key: apiKey });
-    else warnings.push("OpenAI web research is not configured; only Google Places is available.");
+    // Web research runs through the Lovable AI Gateway; no provider key needed.
+    providers.push({ provider: "openai_web_search", key: "" });
     const sources: PublicWebSource[] = [];
     const summaries: string[] = [];
     let completed = 0;
