@@ -11,7 +11,7 @@ Person/company/customer links are distinct: preserve `parent_id`, `linked_custom
 
 The contact editor's `CompanyCombobox` is editable and keyboard-selectable. Save stays open; Save & Close completes the same pipeline then closes. Email lists remain normalized text in `contacts.email`; downstream recipient semantics must be audited before release.
 
-`crm-enrich-contacts` provides the existing Google Places blank-fill/approval policy, plus manual `mode: research` source suggestions using server-only `OPENAI_API_KEY`. Research reads saved contact context, shares the attempt cap, never auto-writes contact fields, and suggestions enter only the current editor draft. Provider calls are billable; use mocked tests by default.
+`crm-enrich-contacts` provides the existing Google Places blank-fill/approval policy, plus manual `mode: research` source suggestions using the Lovable AI Gateway (no OpenAI key). Research reads saved contact context, shares the attempt cap, never auto-writes contact fields, and suggestions enter only the current editor draft. Provider calls are billable; use mocked tests by default.
 
 Innovations inbound address mapping already exists. Salesperson receiver compatibility is source-only; producer mapping and bidirectional writeback are pending. Do not infer SQL columns or let website saves imply an Innovations write.
 

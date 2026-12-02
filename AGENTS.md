@@ -76,3 +76,5 @@ Read in order.
 - Do not run parallel active route systems for the same runtime surface without a migration plan and deprecation path.
 - Keep website content management (Atlas, `/atlas/website`; `/admin/website/content` only redirects) and website product/store operations (`/admin/website/store`) as separate surfaces. Atlas rules live in `src/features/atlas/CONTEXT.md`.
 - New routes must ship with: route registration, navigation placement, auth decision, and route accessibility tests.
+
+- CRM public web research calls the Lovable AI Gateway via `npm:@lovable.dev/ai-gateway` (`_shared/enrichment/publicWebResearchGateway.ts`); no OPENAI_API_KEY env fallback. Why: one managed key and billing.
