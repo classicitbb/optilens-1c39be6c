@@ -19,6 +19,7 @@ import { resolveProviderCredentials } from "../_shared/copilot/aiAgentCredential
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendSmtpEmail, getSmtpConfig } from "../_shared/email/smtp.ts";
 import { enrichContact, type EnrichableContact, type TriggerSource } from "../_shared/enrichment/contactEnrichment.ts";
+import { researchPublicWeb } from "../_shared/enrichment/publicWebResearchGateway.ts";
 import { buildResearchQuery, RESEARCH_MODEL, type PublicWebSource } from "../_shared/enrichment/publicWebResearch.ts";
 import { AmbiguousMatchError, researchProvider, type ResearchProvider } from "../_shared/enrichment/combinedResearch.ts";
 
@@ -148,7 +149,7 @@ Deno.serve(async (req) => {
         .insert({ contact_id: contact.id, trigger_source: "manual", provider, outcome: "skipped" }).select("id").single();
       if (attemptError) return reply(500, { error: attemptError.message });
       try {
-        const findings = await researchProvider(provider, key, query, contact.business_name || contact.name, model);
+        const findings = await researchProvider(provider, key, query, contact.business_name || contact.name, model, researchPublicWeb);
         sources.push(...findings.sources);
         if (findings.summary) summaries.push(`${provider === "google_places" ? "Google Places" : "Web search"}\n${findings.summary}`);
         completed++;
