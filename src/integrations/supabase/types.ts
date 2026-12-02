@@ -16595,6 +16595,64 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_messages: {
+        Row: {
+          body: string
+          contact_id: string | null
+          created_at: string
+          direction: string
+          error: string | null
+          id: string
+          sent_by: string
+          sent_by_name: string | null
+          status: string
+          to_phone: string
+          wa_message_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          contact_id?: string | null
+          created_at?: string
+          direction?: string
+          error?: string | null
+          id?: string
+          sent_by: string
+          sent_by_name?: string | null
+          status: string
+          to_phone: string
+          wa_message_id?: string | null
+        }
+        Update: {
+          body?: string
+          contact_id?: string | null
+          created_at?: string
+          direction?: string
+          error?: string | null
+          id?: string
+          sent_by?: string
+          sent_by_name?: string | null
+          status?: string
+          to_phone?: string
+          wa_message_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "customer_order_health"
+            referencedColumns: ["contact_id"]
+          },
+        ]
+      }
       wholesale_inquiries: {
         Row: {
           business_name: string

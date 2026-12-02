@@ -1,20 +1,23 @@
-import { Link } from "react-router";
-import { CalendarDays, CheckSquare, Mail, Users, type LucideIcon } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { CalendarDays, CheckSquare, Mail, MessageCircle, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Outlook-style switcher. Calendar, People and To Do are the CRM's own pages
 // (tasks and contacts live there), not copies inside Email.
-const ITEMS: { to: string; label: string; icon: LucideIcon; active?: boolean }[] = [
-  { to: "/admin/email", label: "Mail", icon: Mail, active: true },
+const ITEMS: { to: string; label: string; icon: LucideIcon; view?: string }[] = [
+  { to: "/admin/email", label: "Mail", icon: Mail, view: "mail" },
+  { to: "/admin/email?view=whatsapp", label: "WhatsApp", icon: MessageCircle, view: "whatsapp" },
   { to: "/admin/crm/activities?view=calendar", label: "Calendar", icon: CalendarDays },
   { to: "/admin/crm/contacts", label: "People", icon: Users },
   { to: "/admin/crm/activities?view=list", label: "To Do", icon: CheckSquare },
 ];
 
 export function EmailAppRail() {
+  const [params] = useSearchParams();
+  const current = params.get("view") === "whatsapp" ? "whatsapp" : "mail";
   return (
     <nav aria-label="Email apps" className="hidden w-14 shrink-0 flex-col gap-1 md:flex">
-      {ITEMS.map(({ to, label, icon: Icon, active }) => (
+      {ITEMS.map(({ to, label, icon: Icon, view }) => { const active = view === current; return (
         <Link
           key={label}
           to={to}
@@ -27,7 +30,7 @@ export function EmailAppRail() {
           <Icon className="h-5 w-5" />
           {label}
         </Link>
-      ))}
+      ); })}
     </nav>
   );
 }

@@ -78,3 +78,4 @@ Read in order.
 - New routes must ship with: route registration, navigation placement, auth decision, and route accessibility tests.
 
 - CRM public web research calls the Lovable AI Gateway via `npm:@lovable.dev/ai-gateway` (`_shared/enrichment/publicWebResearchGateway.ts`); no OPENAI_API_KEY env fallback. Why: one managed key and billing.
+- WhatsApp: staff send from the one shared company number via `whatsapp-send` (connector gateway); every attempt is logged in `whatsapp_messages` (written only by the function). Inbound replies are not received. Why: connector supports one business number, outbound-only here.

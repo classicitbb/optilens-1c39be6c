@@ -174,3 +174,6 @@ verify_jwt = false
 verify_jwt = false
 # Called by the FreePBX LAN agent, which has no user session. Authorization is the
 # PBX_AGENT_TOKEN shared secret, checked in code.
+
+[functions.whatsapp-send]
+  verify_jwt = false

@@ -24,6 +24,7 @@ import { ComposeDialog } from "@/features/admin/email/ComposeDialog";
 import { useLaunchNew } from "@/hooks/useLaunchNew";
 import { CrmContactPanel } from "@/features/admin/email/CrmContactPanel";
 import { EmailAppRail } from "@/features/admin/email/EmailAppRail";
+import { WhatsAppMessages } from "@/features/admin/whatsapp/WhatsAppMessages";
 import { ConnectMailboxDialog, ManageMailboxDialog } from "@/features/admin/email/MailboxDialogs";
 import {
   EMPTY_DRAFT, formatBytes, formatEmailDate, formatFullDate, forwardHeader, hasRemoteImages, prefixSubject, quoteForReply, quoteHtmlForReply, type ComposeDraft,
@@ -49,6 +50,17 @@ const loadFavorites = (): Favorite[] => {
 };
 
 const EmailPage = () => {
+  const [pageParams] = useSearchParams();
+  if (pageParams.get("view") === "whatsapp") return (
+    <div className="flex h-full min-h-0 gap-2">
+      <EmailAppRail />
+      <div className="min-w-0 flex-1 overflow-y-auto"><WhatsAppMessages /></div>
+    </div>
+  );
+  return <MailView />;
+};
+
+const MailView = () => {
   const gridRef = useRef<HTMLDivElement>(null);
   const readingRef = useRef<HTMLDivElement>(null);
   const ribbonRef = useRef<HTMLDivElement>(null);
