@@ -17829,18 +17829,6 @@ export type Database = {
       }
     }
     Functions: {
-      get_innovations_rx_price_reference: {
-        Args: { p_pricelist_version_id: number; p_lens_id: string }
-        Returns: {
-          status: string
-          source_list: string | null
-          alias: string | null
-          source_price_per_eye: number | null
-          source_currency: string | null
-          price_per_pair_bbd: number | null
-          synced_at: string | null
-        }[]
-      }
       _price_stock_order_items: {
         Args: { p_items: Json; p_pricelist_version_id: number }
         Returns: {
