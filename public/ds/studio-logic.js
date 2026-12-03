@@ -244,7 +244,7 @@
   };
 
   // ---------- persistence ----------
-  persist = () => { try { const { innovationsInvoiceLoading, innovationsInvoiceMessage, copied, libraryDelete, brandOpen, dlOpen, docxOpen, dsCustomers, emailContacts, emailContactSearch, emailSendOpen, emailContactsOpen, emailCcOpen, emailBccOpen, emailSending, emailSendError, emailTo, emailCc, emailBcc, emailSubject, staffInviteDraft, billingFiles, sharedBillingFiles, myFiles, billShareUsers, fileShareUsers, billingFilesLoaded, myFilesLoaded, fileSaveDialogOpen, fileSaveDialogKind, fileSaveDialogMode, fileSaveDialogType, fileSaveDialogName, fileSaveDialogError, fileShareOpen, billShareOpen, ...rest } = this.state; if (staffInviteDraft) { delete rest.emBody; } localStorage.setItem(this.KEY, JSON.stringify(rest)); } catch (e) {} };
+  persist = () => { try { const { statusPngDownloading, innovationsInvoiceLoading, innovationsInvoiceMessage, copied, libraryDelete, brandOpen, dlOpen, docxOpen, dsCustomers, emailContacts, emailContactSearch, emailSendOpen, emailContactsOpen, emailCcOpen, emailBccOpen, emailSending, emailSendError, emailTo, emailCc, emailBcc, emailSubject, staffInviteDraft, billingFiles, sharedBillingFiles, myFiles, billShareUsers, fileShareUsers, billingFilesLoaded, myFilesLoaded, fileSaveDialogOpen, fileSaveDialogKind, fileSaveDialogMode, fileSaveDialogType, fileSaveDialogName, fileSaveDialogError, fileShareOpen, billShareOpen, ...rest } = this.state; if (staffInviteDraft) { delete rest.emBody; } localStorage.setItem(this.KEY, JSON.stringify(rest)); } catch (e) {} };
   persistSoon = () => { clearTimeout(this._pt); this._pt = setTimeout(this.persist, 350); };
   set = (k, v) => { this.setState({ [k]: v }, () => { this.persistSoon(); if (this.isBillingField(k)) this.scheduleBillingAutosave(); if (this.isCurrentFileField(k)) this.scheduleFileAutosave(); if (this.isIssuerField(k)) this.saveDocStudioSettingsSoon(); }); };
   toast = (m) => { this.setState({ copied: m }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ copied: '' }), 2200); };
@@ -1299,6 +1299,81 @@
     const botBar = isInsta ? '' : `<div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:${s.acc}"></div>`;
     const body = this.styleSocialBody(d.smBody, { base: subSz, scale: 1, color: s.sub, strong: s.txt, accent: s.acc });
     return `<div style="${root}">${leftAccent}${topBar}<div style="position:absolute;top:0;left:${leftPad}px;right:${pad}px;height:${topH}px;display:flex;align-items:center"><div style="display:flex;align-items:center;gap:12px"><img src="${logo}" width="${logoSz}" height="${logoSz}" alt="" style="display:block;width:${logoSz}px;height:${logoSz}px;flex:none"><div><div style="font:800 16px/1 ${FF};letter-spacing:.04em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 8.5px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:5px">OPTICAL · BARBADOS</div></div></div></div><div style="position:absolute;top:${topH}px;left:${leftPad}px;right:${pad}px;height:2px;background:${s.acc}"></div><div style="position:absolute;top:${topH+2}px;left:${leftPad}px;right:${pad}px;bottom:${botH}px;display:flex;flex-direction:column;justify-content:flex-start;padding-top:${Math.round(h*0.09)}px;box-sizing:border-box"><div style="font:800 ${hlSz}px/${hlSz>60?'0.96':'1.08'} ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(h*0.02*fit.body)}px">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(h*0.022*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:${leftPad}px;right:${pad}px;height:${botH}px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid ${s.sep}"><div style="font:600 11.5px/1 ${FF};letter-spacing:.12em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="font:600 14px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div>${botBar}</div>`;
+  };
+  socialImageData = async (src, signal) => {
+    const url = new URL(src, location.href);
+    if (url.protocol === 'data:') {
+      if (!/^data:image\/(?:png|jpe?g|webp|gif|svg\+xml)(?:[;,])/i.test(url.href)) throw new Error('This post contains an unsupported image.');
+      return url.href;
+    }
+    if (url.protocol !== 'https:' && url.origin !== location.origin) throw new Error('Use a secure image URL before exporting.');
+    const response = await fetch(url.href, { signal, credentials: 'same-origin' });
+    if (!response.ok) throw new Error('An image could not be loaded.');
+    const blob = await response.blob();
+    if (!/^image\/(?:png|jpe?g|webp|gif|svg\+xml)$/i.test(blob.type) || blob.size > 12 * 1024 * 1024) throw new Error('An image format or size is not supported.');
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('An image could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  };
+  downloadStatusPng = async () => {
+    if (this.state.smFormat !== 'whatsapp_status' || this.statusPngBusy) return;
+    const fmt = this.SM_FMTS.whatsapp_status;
+    const filename = this.slug(this.state.smHeadline || 'Classic Visions WhatsApp Status') + '.png';
+    const staging = document.createElement('div');
+    staging.setAttribute('aria-hidden', 'true');
+    staging.style.cssText = 'position:fixed;left:-20000px;top:0;pointer-events:none';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    this.statusPngBusy = true;
+    this.setState({ statusPngDownloading: true });
+    try {
+      staging.innerHTML = this.buildSocialPost();
+      // Match the text metrics used in the isolated SVG image, where the page's remote fonts aren't available.
+      for (const el of staging.querySelectorAll('[style]')) {
+        if (el.style.fontFamily) el.style.fontFamily = 'Arial,sans-serif';
+      }
+      const artwork = staging.firstElementChild;
+      artwork.style.fontFamily = 'Arial,sans-serif';
+      document.body.appendChild(staging);
+      const images = Array.from(artwork.querySelectorAll('img'));
+      await Promise.all(images.map(async image => {
+        const src = image.getAttribute('src');
+        if (!src) throw new Error('An image has no source.');
+        const data = await this.socialImageData(src, controller.signal);
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        image.src = data;
+        await image.decode();
+      }));
+      const area = artwork.querySelector('[data-status-content]');
+      if (area && (area.scrollHeight > area.clientHeight + 2 || area.scrollWidth > area.clientWidth + 2)) {
+        this.toast('This post will not fit. Reduce a size or shorten the text before downloading.');
+        return;
+      }
+      const markup = new XMLSerializer().serializeToString(artwork);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + fmt.w + '" height="' + fmt.h + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
+      const rendered = new Image();
+      rendered.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      await rendered.decode();
+      const canvas = document.createElement('canvas'); canvas.width = fmt.w; canvas.height = fmt.h;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Image rendering is not available.');
+      context.drawImage(rendered, 0, 0, fmt.w, fmt.h);
+      if (context.getImageData(1, 1, 1, 1).data[3] === 0) throw new Error('This browser did not render the image.');
+      const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG conversion failed.')), 'image/png'));
+      this.downloadFile(filename, png, 'image/png');
+      this.toast('Full-resolution PNG downloaded');
+    } catch (_error) {
+      this.toast('Could not download the image. Check that all images load, or try Open full size.');
+    } finally {
+      clearTimeout(timer);
+      staging.remove();
+      this.statusPngBusy = false;
+      this.setState({ statusPngDownloading: false });
+    }
   };
   openSmFull = () => {
     const d = this.state, f = this.SM_FMTS[d.smFormat||'instagram'];
@@ -2895,6 +2970,8 @@
       downloadSignatureHtml: this.downloadSignatureHtml, downloadSignatureImage: this.downloadSignatureImage, copySignatureImage: this.copySignatureImage, insertSignatureInEmail: this.insertSignatureInEmail,
       slMode: d.slMode || 'shipping', isShippingMode: d.slMode !== 'customer', setLabelMode: this.setLabelMode, labelRecipientCaption: d.slMode === 'customer' ? 'Customer' : 'Ship to',
       copyNow: this.copyNow, printLetter: this.printLetter,
+      showStatusPng: tab === 'social' && d.smFormat === 'whatsapp_status', downloadStatusPng: this.downloadStatusPng,
+      statusPngDownloading: Boolean(d.statusPngDownloading), statusPngLabel: d.statusPngDownloading ? 'Preparing PNG…' : 'Download PNG · 1080 × 1920',
       composeNewEmail: this.composeNewEmail, openEmailSend: this.openEmailSend,
       emailSendOpen: d.emailSendOpen, closeEmailSend: this.closeEmailSend,
       emailFromLabel: d.emailFromLabel || 'Classic Visions <support@classicvisions.net>',
@@ -2922,7 +2999,7 @@
       sidebarStyle: `width:${sidebarWidth}px;flex:none;background:#fff;border-right:1px solid #e7e4db;overflow:auto`,
       sidebarResizerStyle: `width:12px;flex:none;cursor:col-resize;touch-action:none;user-select:none;background:${d.sidebarDragging ? '#1A8A9C' : '#e7e4db'};border-right:1px solid #d8d2c4;transition:background .12s`,
       startSidebarDrag: this.startSidebarDrag,
-      showCopyNow: !['files', 'email', 'letter'].includes(tab),
+      showCopyNow: !['files', 'email', 'letter'].includes(tab) && !(tab === 'social' && d.smFormat === 'whatsapp_status'),
       previewAreaStyle: tab === 'files' ? 'flex:1;min-height:0;overflow:hidden;padding:0' : 'flex:1;min-height:0;overflow:auto;padding:34px 28px',
       sortMyFiles: this.sortMyFiles,
       myFileTypeTree: (() => {
