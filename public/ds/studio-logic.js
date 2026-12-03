@@ -62,7 +62,7 @@
     sgPhone: '+1 246 433-4928', sgEmail: 'email@classicvisions.net',
     sgWeb: 'www.classicvisions.net', sgTagline: '', sgLogo: true,
     emailLib: [], letterLib: [], sigLib: [], snippets: [],
-    smFormat: 'instagram', smStyle: 'navy', smHeadline: 'Vision starts here.', smHeadlineAlign: 'left', smHeadlineItalic: false, smBody: '', smSub: '', smHandle: '@classicvisions', smPostLib: [],
+    smFormat: 'instagram', smStyle: 'navy', smHeadline: 'Vision starts here.', smHeadlineAlign: 'left', smHeadlineItalic: false, smBody: '', smSub: '', smHandle: '@classicvisions', smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, smPostLib: [],
     copied: '', libraryDelete: null,
     // Shipping label
     slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to',
@@ -867,6 +867,15 @@
     return d.innerHTML;
   };
 
+  statusSize = (value, fallback, min, max) => value == null || value === '' || !Number.isFinite(Number(value)) ? fallback : Math.min(max, Math.max(min, Math.round(Number(value))));
+  statusControls = () => [
+    ['smStatusBody', 'Body text', 56, 42, 76, ' px'],
+    ['smStatusHeader', 'Header and logo', 100, 75, 125, '%'],
+    ['smStatusFooter', 'Footer', 100, 75, 125, '%']
+  ].map(([key, label, fallback, min, max, unit]) => {
+    const value = this.statusSize(this.state[key], fallback, min, max);
+    return { label, min, max, value, display: value + unit, onChange: e => this.set(key, this.statusSize(e.target.value, fallback, min, max)) };
+  });
   styleSocialBody = (html, opts) => {
     const safe = this.sanitize(html || '');
     if (!safe) return '';
@@ -1273,9 +1282,12 @@
     }
     if (fk === 'whatsapp_status') {
       const pad = 70, hlSz = this.fitFont(Math.min(114, Math.round(w*0.102)), fit.head, 36);
-      const body = this.styleSocialBody(d.smBody, { base: 26, scale: fit.body, color: s.sub, strong: s.txt, accent: s.acc });
-      const subSz = this.fitFont(26, fit.body, 12);
-      return `<div style="${root}"><div style="position:absolute;top:0;left:0;right:0;height:5px;background:${s.acc}"></div><div style="position:absolute;top:${pad}px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px"><img src="${logo}" width="64" height="64" alt="" style="display:block;width:64px;height:64px"><div style="text-align:center"><div style="font:800 17px/1 ${FF};letter-spacing:.05em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 9px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:6px">OPTICAL · BARBADOS</div></div><div style="width:36px;height:2px;background:${s.acc};margin-top:6px"></div></div><div style="position:absolute;top:${Math.round(h*0.22)}px;left:${pad}px;right:${pad}px;bottom:${Math.round(h*0.13)}px;display:flex;flex-direction:column;align-items:${hAlign==='left'?'flex-start':hAlign==='right'?'flex-end':'center'};justify-content:flex-start"><div style="font:800 ${hlSz}px/0.96 ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(24*fit.body)}px;text-align:${hAlign}">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(24*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;padding:0 ${pad}px ${pad}px"><div style="height:1px;background:${s.sep};margin-bottom:24px"></div><div style="text-align:center;font:600 15px/1 ${FF};letter-spacing:.1em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="margin-top:12px;text-align:center;font:600 17px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:${s.acc}"></div></div>`;
+      const bodySize = this.statusSize(d.smStatusBody, 56, 42, 76);
+      const hs = n => Math.round(n * this.statusSize(d.smStatusHeader, 100, 75, 125) / 100);
+      const fs = n => Math.round(n * this.statusSize(d.smStatusFooter, 100, 75, 125) / 100);
+      const body = this.styleSocialBody(d.smBody, { base: bodySize, scale: 1, color: s.sub, strong: s.txt, accent: s.acc });
+      const subSz = Math.round(bodySize * .8);
+      return `<div style="${root}"><div style="position:absolute;top:0;left:0;right:0;height:5px;background:${s.acc}"></div><div style="position:absolute;top:${pad}px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px"><img src="${logo}" width="${hs(128)}" height="${hs(128)}" alt="" style="display:block;width:${hs(128)}px;height:${hs(128)}px"><div style="text-align:center"><div style="font:800 ${hs(34)}px/1 ${FF};letter-spacing:.05em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 ${hs(22)}px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:6px">OPTICAL · BARBADOS</div></div><div style="width:${hs(72)}px;height:${hs(4)}px;background:${s.acc};margin-top:6px"></div></div><div data-status-content style="position:absolute;top:${hs(240) + 130}px;left:${pad}px;right:${pad}px;bottom:${fs(94) + 148}px;overflow:hidden;display:flex;flex-direction:column;align-items:${hAlign==='left'?'flex-start':hAlign==='right'?'flex-end':'center'};justify-content:flex-start"><div style="font:800 ${hlSz}px/0.96 ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="font:400 ${bodySize}px/1.42 ${FF};color:${s.sub};margin-top:24px;text-align:${hAlign}">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(24*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;padding:0 ${pad}px 112px"><div style="height:1px;background:${s.sep};margin-bottom:24px"></div><div style="text-align:center;font:600 ${fs(32)}px/1 ${FF};letter-spacing:.1em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="margin-top:12px;text-align:center;font:600 ${fs(34)}px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:${s.acc}"></div></div>`;
     }
     const pad=56, logoSz=46, topH=106, botH=70;
     const hlSz = this.fitFont(fk==='instagram' ? Math.min(90,Math.round(w*0.083)) : Math.min(68,Math.round(h*0.108)), fit.head, fk==='instagram' ? 30 : 22);
@@ -1291,6 +1303,13 @@
   openSmFull = () => {
     const d = this.state, f = this.SM_FMTS[d.smFormat||'instagram'];
     const base = location.href.replace(/[^/]*$/,'');
+    if (d.smFormat === 'whatsapp_status') {
+      const area = document.querySelector('[data-status-content]');
+      if (area && area.scrollHeight > area.clientHeight + 2) {
+        this.toast('This post is too long at these sizes. Reduce the sizes or shorten the text before export.');
+        return;
+      }
+    }
     let postHtml = this.buildSocialPost();
     postHtml = postHtml.replace(/src="assets\//g, `src="${base}assets/`);
     const w = window.open('','_blank','width=1200,height=900');
@@ -1959,7 +1978,7 @@
     email: ['emHeader', 'emFooter', 'emEyebrow', 'emPreheader', 'emHeading', 'emCta', 'emCtaUrl', 'emHeroUrl', 'emTagline', 'emDisclaimer', 'emBody'],
     letter: ['docType', 'ltRule', 'ltSpacing', 'ltDate', 'ltRecipient', 'ltSubject', 'ltSignName', 'ltSignTitle', 'ltEyebrow', 'ltAmount', 'ltTo', 'ltFrom', 'ltRe', 'ltBody'],
     signature: ['sgName', 'sgTitle', 'sgPhone', 'sgEmail', 'sgWeb', 'sgTagline', 'sgLogo'],
-    social: ['smFormat', 'smStyle', 'smHeadline', 'smHeadlineAlign', 'smHeadlineItalic', 'smBody', 'smSub', 'smHandle'],
+    social: ['smFormat', 'smStyle', 'smHeadline', 'smHeadlineAlign', 'smHeadlineItalic', 'smBody', 'smSub', 'smHandle', 'smStatusBody', 'smStatusHeader', 'smStatusFooter'],
     shiplabel: ['slMode', 'slFromCaption', 'slToCaption', 'slFromName', 'slFromAddr', 'slFromPhone', 'slToName', 'slToCompany', 'slToAddr', 'slToPhone', 'slCarrier', 'slService', 'slTracking', 'slWeight', 'slDims', 'slNote', 'selectedShipCustomer'],
     statement: ['stCustomer', 'stAccount', 'stAddr', 'stFrom', 'stTo', 'stCurrency', 'stOpenBal', 'stRows', 'stNote', 'selectedStatementCustomer']
   };
@@ -2145,7 +2164,7 @@
 
   applyFile = (file) => {
     const type = file.fileType;
-    const fields = file.fileType === 'shiplabel' ? { slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to', ...file.content } : (file.content || {});
+    const fields = file.fileType === 'shiplabel' ? { slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to', ...file.content } : file.fileType === 'social' ? { smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, ...file.content } : (file.content || {});
     const cur = this.state.tab;
     this.syncTiny(cur);
     this.destroyTiny(cur);
@@ -2955,6 +2974,7 @@
       saveSnippet: this.saveSnippet, saveEmail: this.saveEmail, saveLetter: this.saveLetter, saveSig: this.saveSig,
       toolBtn: "width:32px;height:30px;border:1px solid #d9d7cf;border-radius:6px;background:#fff;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer",
       smFormatOpts, smStyleOpts, smPostLib, savePost: this.savePost, openSmFull: this.openSmFull,
+      isWhatsAppStatus: d.smFormat === 'whatsapp_status', smStatusControls: this.statusControls(),
       hasSmPostLib: smPostLib.length > 0, noSmPostLib: smPostLib.length === 0,
       smHeadlineV: d.smHeadline ?? '', smSubV: d.smSub ?? '', smHandleV: d.smHandle ?? '',
       smHeadlineOn: (e) => this.set('smHeadline', e.target.value), smSubOn: (e) => this.set('smSub', e.target.value), smHandleOn: (e) => this.set('smHandle', e.target.value),
