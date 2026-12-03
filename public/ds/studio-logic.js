@@ -62,7 +62,7 @@
     sgPhone: '+1 246 433-4928', sgEmail: 'email@classicvisions.net',
     sgWeb: 'www.classicvisions.net', sgTagline: '', sgLogo: true,
     emailLib: [], letterLib: [], sigLib: [], snippets: [],
-    smFormat: 'instagram', smStyle: 'navy', smHeadline: 'Vision starts here.', smHeadlineAlign: 'left', smHeadlineItalic: false, smBody: '', smSub: '', smHandle: '@classicvisions', smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, smPostLib: [],
+    smFormat: 'instagram', smStyle: 'navy', smHeadline: 'Vision starts here.', smHeadlineAlign: 'left', smHeadlineItalic: false, smBody: '', smBackground: '', smPlainCanvas: false, smSub: '', smHandle: '@classicvisions', smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, smPostLib: [],
     copied: '', libraryDelete: null,
     // Shipping label
     slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to',
@@ -1270,11 +1270,54 @@
     linen: { bg:'#F4F2ED', txt:'#0B1E35', sub:'#5b6b7c', acc:'#1A8A9C', logo:'navy',  sep:'rgba(11,30,53,.12)'   },
     teal:  { bg:'#1A8A9C', txt:'#F4F2ED', sub:'rgba(244,242,237,.68)', acc:'#C89130', logo:'linen', sep:'rgba(255,255,255,.14)' }
   };
+  socialLocalPhoto = (src) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src || '') ? src : '';
+  chooseSocialPhoto = (placement) => {
+    const state = this.state;
+    if (state.tab !== 'social' || state.smFormat === 'whatsapp_status') return;
+    const editor = this.TINY.social;
+    if (placement === 'inline' && !editor) { this.toast('The body editor is still loading.'); return; }
+    const bookmark = placement === 'inline' ? editor.selection.getBookmark(2, true) : null;
+    const fileId = state.currentFileId;
+    const format = state.smFormat;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg,image/webp';
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 2 * 1024 * 1024) {
+        this.toast('Choose a JPG, PNG or WebP image no larger than 2 MB.'); return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => this.toast('Could not read this image.');
+      reader.onload = () => {
+        const src = this.socialLocalPhoto(reader.result);
+        if (!src) { this.toast('Could not read this image.'); return; }
+        if (this.state.tab !== 'social' || this.state.currentFileId !== fileId || this.state.smFormat !== format || this.TINY.social !== editor) {
+          this.toast('The draft changed. Choose the image again.'); return;
+        }
+        if (placement === 'background') this.set('smBackground', src);
+        else {
+          editor.focus();
+          if (bookmark) editor.selection.moveToBookmark(bookmark);
+          editor.insertContent(this.imageHtml(src));
+          this.set('smBody', editor.getContent());
+        }
+      };
+      reader.readAsDataURL(file);
+    }, { once: true });
+    input.click();
+  };
   buildSocialPost = () => {
     const d = this.state, fk = d.smFormat||'instagram', sk = d.smStyle||'navy';
-    const f = this.SM_FMTS[fk], s = this.SM_PAL[sk], esc = this.esc;
+    const f = this.SM_FMTS[fk], esc = this.esc;
+    const photo = fk === 'whatsapp_status' ? '' : this.socialLocalPhoto(d.smBackground);
+    const plain = fk !== 'whatsapp_status' && d.smPlainCanvas === true;
+    const s = this.SM_PAL[photo ? 'navy' : sk];
+    const hasText = Boolean(d.smHeadline?.trim() || d.smSub?.trim() || d.smBody?.trim() || d.smHandle?.trim());
+    const background = photo ? `<img data-social-background src="${photo}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:rgba(11,30,53,${plain && !hasText ? 0 : 0.58})"></div>` : '';
     const w = f.w, h = f.h;
-    const headline = esc(d.smHeadline||'Vision starts here.').replace(/\n/g, '<br>');
+    const headline = esc(d.smHeadline || (plain ? '' : 'Vision starts here.')).replace(/\n/g, '<br>');
     const hAlign = ['left', 'center', 'right'].includes(d.smHeadlineAlign) ? d.smHeadlineAlign : 'left';
     const headlineExtra = `text-align:${hAlign};font-style:${d.smHeadlineItalic ? 'italic' : 'normal'}`;
     const sub = esc(d.smSub||''), handle = esc(d.smHandle||'');
@@ -1283,10 +1326,16 @@
     const FF = "'Plus Jakarta Sans',Arial,sans-serif";
     const root = `width:${w}px;height:${h}px;position:relative;overflow:hidden;background:${s.bg};font-family:${FF};box-sizing:border-box`;
     const fit = this.socialFit(fk, d.smHeadline || '', d.smBody || '', d.smSub || '');
+    if (plain) {
+      const size = this.fitFont(Math.round(h * .095), fit.head, 28);
+      const pad = Math.round(h * .085);
+      const body = this.styleSocialBody(d.smBody, { base: Math.round(h * .044), scale: fit.body, color: s.sub, strong: s.txt, accent: s.acc });
+      return `<div style="${root}">${background}${hasText ? `<div data-social-content style="position:absolute;inset:${pad}px;display:flex;flex-direction:column;justify-content:center;gap:20px;text-align:${hAlign}"><div style="font:800 ${size}px/1.04 ${FF};color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body}${sub ? `<div style="color:${s.sub};font-size:${Math.round(h*.037)}px">${sub}</div>` : ''}${handle ? `<div style="color:${s.sub};font-size:${Math.round(h*.023)}px">${handle}</div>` : ''}</div>` : ''}</div>`;
+    }
     if (fk === 'outdoor') {
       const lW = Math.round(w*0.335), hlSz = this.fitFont(Math.round(h*0.115), fit.head, 34), subSz = this.fitFont(Math.round(h*0.036), fit.body, 13);
       const body = this.styleSocialBody(d.smBody, { base: Math.round(h*0.028), scale: fit.body, color: s.sub, strong: s.txt, accent: s.acc });
-      return `<div style="${root}"><div style="position:absolute;top:0;left:0;width:${lW}px;bottom:0;background:#0B1E35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px"><img src="${logo}" width="80" height="80" alt="" style="display:block;width:80px;height:80px"><div style="text-align:center"><div style="font:800 19px/1 ${FF};letter-spacing:.06em;color:#F4F2ED">CLASSIC VISIONS</div><div style="font:700 9.5px/1 ${FF};letter-spacing:.26em;color:#C89130;margin-top:7px">OPTICAL · BARBADOS</div></div><div style="font:400 12px/1 ${FF};letter-spacing:.09em;color:rgba(244,242,237,.45)">${web}</div></div><div style="position:absolute;top:0;left:${lW}px;width:5px;bottom:0;background:#C89130"></div><div style="position:absolute;top:0;left:${lW+5}px;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-start;padding:${Math.round(h*0.11)}px ${Math.round(w*0.065)}px 0;box-sizing:border-box"><div style="width:60px;height:4px;background:${s.acc};margin-bottom:${Math.round(h*0.035*fit.body)}px"></div><div style="font:800 ${hlSz}px/0.95 ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(h*0.026*fit.body)}px">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(h*0.028*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};${this.clampTextStyle()}">${sub}</div>`:''} ${handle?`<div style="margin-top:${Math.round(h*0.035*fit.body)}px;font:600 ${Math.max(8, Math.round(h*0.018*fit.body))}px/1 ${FF};letter-spacing:.05em;color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div><div style="position:absolute;top:0;left:0;right:0;height:5px;background:#C89130"></div><div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:#C89130"></div></div>`;
+      return `<div style="${root}">${background}<div style="position:absolute;top:0;left:0;width:${lW}px;bottom:0;background:#0B1E35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px"><img src="${logo}" width="80" height="80" alt="" style="display:block;width:80px;height:80px"><div style="text-align:center"><div style="font:800 19px/1 ${FF};letter-spacing:.06em;color:#F4F2ED">CLASSIC VISIONS</div><div style="font:700 9.5px/1 ${FF};letter-spacing:.26em;color:#C89130;margin-top:7px">OPTICAL · BARBADOS</div></div><div style="font:400 12px/1 ${FF};letter-spacing:.09em;color:rgba(244,242,237,.45)">${web}</div></div><div style="position:absolute;top:0;left:${lW}px;width:5px;bottom:0;background:#C89130"></div><div style="position:absolute;top:0;left:${lW+5}px;right:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-start;padding:${Math.round(h*0.11)}px ${Math.round(w*0.065)}px 0;box-sizing:border-box"><div style="width:60px;height:4px;background:${s.acc};margin-bottom:${Math.round(h*0.035*fit.body)}px"></div><div style="font:800 ${hlSz}px/0.95 ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(h*0.026*fit.body)}px">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(h*0.028*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};${this.clampTextStyle()}">${sub}</div>`:''} ${handle?`<div style="margin-top:${Math.round(h*0.035*fit.body)}px;font:600 ${Math.max(8, Math.round(h*0.018*fit.body))}px/1 ${FF};letter-spacing:.05em;color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div><div style="position:absolute;top:0;left:0;right:0;height:5px;background:#C89130"></div><div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:#C89130"></div></div>`;
     }
     if (fk === 'whatsapp_status') {
       const pad = 70, hlSz = this.fitFont(Math.min(114, Math.round(w*0.102)), fit.head, 36);
@@ -1306,7 +1355,7 @@
     const topBar = isInsta ? `<div style="position:absolute;top:0;left:0;right:0;height:5px;background:${s.acc}"></div>` : '';
     const botBar = isInsta ? '' : `<div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:${s.acc}"></div>`;
     const body = this.styleSocialBody(d.smBody, { base: subSz, scale: 1, color: s.sub, strong: s.txt, accent: s.acc });
-    return `<div style="${root}">${leftAccent}${topBar}<div style="position:absolute;top:0;left:${leftPad}px;right:${pad}px;height:${topH}px;display:flex;align-items:center"><div style="display:flex;align-items:center;gap:12px"><img src="${logo}" width="${logoSz}" height="${logoSz}" alt="" style="display:block;width:${logoSz}px;height:${logoSz}px;flex:none"><div><div style="font:800 16px/1 ${FF};letter-spacing:.04em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 8.5px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:5px">OPTICAL · BARBADOS</div></div></div></div><div style="position:absolute;top:${topH}px;left:${leftPad}px;right:${pad}px;height:2px;background:${s.acc}"></div><div style="position:absolute;top:${topH+2}px;left:${leftPad}px;right:${pad}px;bottom:${botH}px;display:flex;flex-direction:column;justify-content:flex-start;padding-top:${Math.round(h*0.09)}px;box-sizing:border-box"><div style="font:800 ${hlSz}px/${hlSz>60?'0.96':'1.08'} ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(h*0.02*fit.body)}px">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(h*0.022*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:${leftPad}px;right:${pad}px;height:${botH}px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid ${s.sep}"><div style="font:600 11.5px/1 ${FF};letter-spacing:.12em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="font:600 14px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div>${botBar}</div>`;
+    return `<div style="${root}">${background}${leftAccent}${topBar}<div style="position:absolute;top:0;left:${leftPad}px;right:${pad}px;height:${topH}px;display:flex;align-items:center"><div style="display:flex;align-items:center;gap:12px"><img src="${logo}" width="${logoSz}" height="${logoSz}" alt="" style="display:block;width:${logoSz}px;height:${logoSz}px;flex:none"><div><div style="font:800 16px/1 ${FF};letter-spacing:.04em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 8.5px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:5px">OPTICAL · BARBADOS</div></div></div></div><div style="position:absolute;top:${topH}px;left:${leftPad}px;right:${pad}px;height:2px;background:${s.acc}"></div><div style="position:absolute;top:${topH+2}px;left:${leftPad}px;right:${pad}px;bottom:${botH}px;display:flex;flex-direction:column;justify-content:flex-start;padding-top:${Math.round(h*0.09)}px;box-sizing:border-box"><div style="font:800 ${hlSz}px/${hlSz>60?'0.96':'1.08'} ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(h*0.02*fit.body)}px">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(h*0.022*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:${leftPad}px;right:${pad}px;height:${botH}px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid ${s.sep}"><div style="font:600 11.5px/1 ${FF};letter-spacing:.12em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="font:600 14px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div>${botBar}</div>`;
   };
   socialImageData = async (src, signal) => {
     const url = new URL(src, location.href);
@@ -1326,10 +1375,12 @@
       reader.readAsDataURL(blob);
     });
   };
-  downloadStatusPng = async () => {
-    if (this.state.smFormat !== 'whatsapp_status' || this.statusPngBusy) return;
-    const fmt = this.SM_FMTS.whatsapp_status;
-    const filename = this.slug(this.state.smHeadline || 'Classic Visions WhatsApp Status') + '.png';
+  downloadStatusPng = () => this.downloadSocialPng('whatsapp_status');
+  downloadCurrentSocialPng = () => this.downloadSocialPng(this.state.smFormat);
+  downloadSocialPng = async (format) => {
+    const fmt = this.SM_FMTS[format];
+    if (!fmt || this.state.smFormat !== format || this.statusPngBusy) return;
+    const filename = this.slug(this.state.smHeadline || 'Classic Visions ' + fmt.label) + '.png';
     const staging = document.createElement('div');
     staging.setAttribute('aria-hidden', 'true');
     staging.style.cssText = 'position:fixed;left:-20000px;top:0;pointer-events:none';
@@ -1356,7 +1407,7 @@
         image.src = data;
         await image.decode();
       }));
-      const area = artwork.querySelector('[data-status-content]');
+      const area = artwork.querySelector('[data-status-content], [data-social-content]');
       if (area && (area.scrollHeight > area.clientHeight + 2 || area.scrollWidth > area.clientWidth + 2)) {
         this.toast('This post will not fit. Reduce a size or shorten the text before downloading.');
         return;
@@ -1410,7 +1461,7 @@
     this.setState(s => ({ smPostLib: [...(s.smPostLib||[]), { id: Date.now()+'', name, fields }] }), this.persist);
     this.toast('Post saved');
   };
-  loadPost = (it) => { this.setState({ smBody: '', ...it.fields }, () => { const ed = this.TINY.social; if (ed) { try { ed.setContent(this.state.smBody || ''); } catch (e) {} } this.persist(); }); this.toast('Loaded "' + it.name + '"'); };
+  loadPost = (it) => { this.setState({ smBody: '', smBackground: '', smPlainCanvas: false, ...it.fields }, () => { const ed = this.TINY.social; if (ed) { try { ed.setContent(this.state.smBody || ''); } catch (e) {} } this.persist(); }); this.toast('Loaded "' + it.name + '"'); };
 
   // ---------- view helpers ----------
   tabStyle = (active) => `padding:9px 16px 8px;border:0;border-top:2px solid ${active ? '#1A8A9C' : 'transparent'};border-radius:4px 4px 0 0;cursor:pointer;font:500 11px/1 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;background:${active ? '#fafaf8' : 'transparent'};color:${active ? '#0B1E35' : '#cdd8e4'};transition:.15s`;
@@ -2061,7 +2112,7 @@
     email: ['emHeader', 'emFooter', 'emEyebrow', 'emPreheader', 'emHeading', 'emCta', 'emCtaUrl', 'emHeroUrl', 'emTagline', 'emDisclaimer', 'emBody'],
     letter: ['docType', 'ltRule', 'ltSpacing', 'ltDate', 'ltRecipient', 'ltSubject', 'ltSignName', 'ltSignTitle', 'ltEyebrow', 'ltAmount', 'ltTo', 'ltFrom', 'ltRe', 'ltBody'],
     signature: ['sgName', 'sgTitle', 'sgPhone', 'sgEmail', 'sgWeb', 'sgTagline', 'sgLogo'],
-    social: ['smFormat', 'smStyle', 'smHeadline', 'smHeadlineAlign', 'smHeadlineItalic', 'smBody', 'smSub', 'smHandle', 'smStatusBody', 'smStatusHeader', 'smStatusFooter'],
+    social: ['smFormat', 'smStyle', 'smHeadline', 'smHeadlineAlign', 'smHeadlineItalic', 'smBody', 'smBackground', 'smPlainCanvas', 'smSub', 'smHandle', 'smStatusBody', 'smStatusHeader', 'smStatusFooter'],
     shiplabel: ['slMode', 'slFromCaption', 'slToCaption', 'slFromName', 'slFromAddr', 'slFromPhone', 'slToName', 'slToCompany', 'slToAddr', 'slToPhone', 'slCarrier', 'slService', 'slTracking', 'slWeight', 'slDims', 'slNote', 'selectedShipCustomer'],
     statement: ['stCustomer', 'stAccount', 'stAddr', 'stFrom', 'stTo', 'stCurrency', 'stOpenBal', 'stRows', 'stNote', 'selectedStatementCustomer']
   };
@@ -2247,7 +2298,7 @@
 
   applyFile = (file) => {
     const type = file.fileType;
-    const fields = file.fileType === 'shiplabel' ? { slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to', ...file.content } : file.fileType === 'social' ? { smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, ...file.content } : (file.content || {});
+    const fields = file.fileType === 'shiplabel' ? { slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to', ...file.content } : file.fileType === 'social' ? { smBackground: '', smPlainCanvas: false, smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, ...file.content } : (file.content || {});
     const cur = this.state.tab;
     this.syncTiny(cur);
     this.destroyTiny(cur);
@@ -2979,6 +3030,9 @@
       slMode: d.slMode || 'shipping', isShippingMode: d.slMode !== 'customer', setLabelMode: this.setLabelMode, labelRecipientCaption: d.slMode === 'customer' ? 'Customer' : 'Ship to',
       copyNow: this.copyNow, printLetter: this.printLetter,
       showStatusPng: tab === 'social' && d.smFormat === 'whatsapp_status', downloadStatusPng: this.downloadStatusPng,
+      showOtherSocialPng: tab === 'social' && d.smFormat !== 'whatsapp_status',
+      downloadCurrentSocialPng: this.downloadCurrentSocialPng,
+      otherSocialPngLabel: d.statusPngDownloading ? 'Preparing PNG…' : 'Download PNG · ' + this.SM_FMTS[d.smFormat || 'instagram'].sz,
       statusPngDownloading: Boolean(d.statusPngDownloading), statusPngLabel: d.statusPngDownloading ? 'Preparing PNG…' : 'Download PNG · 1080 × 1920',
       composeNewEmail: this.composeNewEmail, openEmailSend: this.openEmailSend,
       emailSendOpen: d.emailSendOpen, closeEmailSend: this.closeEmailSend, openOpticAdminMailDraft: this.openOpticAdminMailDraft,
@@ -3059,6 +3113,13 @@
       saveSnippet: this.saveSnippet, saveEmail: this.saveEmail, saveLetter: this.saveLetter, saveSig: this.saveSig,
       toolBtn: "width:32px;height:30px;border:1px solid #d9d7cf;border-radius:6px;background:#fff;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer",
       smFormatOpts, smStyleOpts, smPostLib, savePost: this.savePost, openSmFull: this.openSmFull,
+      showSocialPhotoTools: d.smFormat !== 'whatsapp_status',
+      hasSocialBackground: Boolean(this.socialLocalPhoto(d.smBackground)),
+      pickSocialBackground: () => this.chooseSocialPhoto('background'),
+      pickSocialInline: () => this.chooseSocialPhoto('inline'),
+      clearSocialBackground: () => this.set('smBackground', ''),
+      smPlainCanvasChecked: d.smPlainCanvas === true,
+      toggleSmPlainCanvas: e => this.set('smPlainCanvas', e.target.checked),
       isWhatsAppStatus: d.smFormat === 'whatsapp_status', smStatusControls: this.statusControls(),
       hasSmPostLib: smPostLib.length > 0, noSmPostLib: smPostLib.length === 0,
       smHeadlineV: d.smHeadline ?? '', smSubV: d.smSub ?? '', smHandleV: d.smHandle ?? '',
