@@ -920,10 +920,11 @@
   };
 
   // ---------- EMAIL ----------
-  emailHeader = (style) => {
-    if (style === 'minimal') return `<tr><td style="background:#ffffff;padding:28px 44px 20px;border-bottom:2px solid #C89130">${this.lockup('light', { align: 'left' })}</td></tr>`;
-    if (style === 'teal') return `<tr><td style="height:6px;background:#1A8A9C;font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="background:#ffffff;padding:24px 44px 18px;border-bottom:1px solid #ece9e0">${this.lockup('light', { align: 'left' })}</td></tr>`;
-    return `<tr><td align="center" style="background:#0B1E35;padding:30px 40px">${this.lockup('dark', { align: 'center' })}</td></tr><tr><td style="height:3px;background:#C89130;font-size:0;line-height:0">&nbsp;</td></tr>`;
+  emailHeader = (style, draftHandoff = false) => {
+    const src = draftHandoff ? 'https://www.classicvisions.net/ds/assets/signature-logo.png' : undefined;
+    if (style === 'minimal') return `<tr><td style="background:#ffffff;padding:28px 44px 20px;border-bottom:2px solid #C89130">${this.lockup('light', { align: 'left', src })}</td></tr>`;
+    if (style === 'teal') return `<tr><td style="height:6px;background:#1A8A9C;font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="background:#ffffff;padding:24px 44px 18px;border-bottom:1px solid #ece9e0">${this.lockup('light', { align: 'left', src })}</td></tr>`;
+    return `<tr><td align="center" style="background:#0B1E35;padding:30px 40px">${this.lockup('dark', { align: 'center', src })}</td></tr><tr><td style="height:3px;background:#C89130;font-size:0;line-height:0">&nbsp;</td></tr>`;
   };
 
   emailFooter = (style) => {
@@ -944,24 +945,31 @@
     </td></tr>`;
   };
 
-  buildEmail = () => {
-    const d = this.state, esc = this.esc;
+  openOpticAdminMailDraft = () => {
+    if (this.state.staffInviteDraft) return this.toast('Staff access messages stay in their own composer.');
+    const subject = this.state.emHeading || this.state.emEyebrow || '';
+    window.dispatchEvent(new CustomEvent('ds:mail-draft', { detail: { subject, html: this.buildEmail(true) } }));
+  };
+  buildEmail = (draftHandoff = false) => {
+    const d = this.state, esc = draftHandoff
+      ? (value) => this.esc(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+      : this.esc;
     const body = this.styleBody(d.emBody || '');
     const hero = d.emHeroUrl ? `<tr><td style="padding:0"><img src="${esc(d.emHeroUrl)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>` : '';
     const eyebrow = d.emEyebrow ? `<div style="font:700 11px/1 'Plus Jakarta Sans',Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#1A8A9C;margin:0 0 14px">${esc(d.emEyebrow)}</div>` : '';
-    const cta = d.emCta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 2px"><tr><td style="border-radius:8px;background:#C89130"><a href="${esc(d.emCtaUrl || '#')}" style="display:inline-block;padding:13px 28px;font:700 14px/1 'Plus Jakarta Sans',Arial,sans-serif;color:#0B1E35;text-decoration:none">${esc(d.emCta)}</a></td></tr></table>` : '';
+    const cta = d.emCta || draftHandoff ? `<table role="presentation"${draftHandoff ? ' data-cv-draft-action-wrap' : ''} cellpadding="0" cellspacing="0" style="margin:10px 0 2px"><tr><td style="border-radius:8px;background:#C89130;mso-padding-alt:13px 28px"><a${draftHandoff ? ' data-cv-draft-action' : ''} href="${esc(d.emCtaUrl || '#')}" style="display:inline-block;padding:13px 28px;font:700 14px/1 'Plus Jakarta Sans',Arial,sans-serif;color:#0B1E35;text-decoration:none">${esc(d.emCta)}</a></td></tr></table>` : '';
     const pre = d.emPreheader ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F4F2ED">${esc(d.emPreheader)}</div>` : '';
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F4F2ED" style="background:#F4F2ED;margin:0;padding:0;border-collapse:collapse">
  <tr><td align="center" style="padding:8px 14px">
   ${pre}
-  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #ece9e0;overflow:hidden;border-collapse:collapse;box-shadow:0 10px 40px -10px rgba(11,30,53,.18)">
-   ${this.emailHeader(d.emHeader)}
+  <table role="presentation" width="${draftHandoff ? '100%' : '600'}" cellpadding="0" cellspacing="0" style="width:${draftHandoff ? '100%' : '600px'};max-width:600px;background:#ffffff;border:1px solid #ece9e0;overflow:hidden;border-collapse:collapse;box-shadow:0 10px 40px -10px rgba(11,30,53,.18)">
+   ${this.emailHeader(d.emHeader, draftHandoff)}
    ${hero}
    <tr><td style="padding:38px 44px 30px">
      ${eyebrow}
-     <h1 style="font:800 27px/1.12 'Plus Jakarta Sans',Arial,sans-serif;letter-spacing:-.02em;color:#0B1E35;margin:0 0 14px">${esc(d.emHeading)}</h1>
+     <h1${draftHandoff ? ' data-cv-draft-heading' : ''} style="font:800 27px/1.12 'Plus Jakarta Sans',Arial,sans-serif;letter-spacing:-.02em;color:#0B1E35;margin:0 0 14px">${esc(d.emHeading)}</h1>
      <div style="width:44px;height:3px;background:#C89130;margin:0 0 22px;font-size:0;line-height:0">&nbsp;</div>
-     ${body}
+     ${draftHandoff ? `<div data-cv-draft-body>${body}</div>` : body}
      ${cta}
    </td></tr>
    ${this.emailFooter(d.emFooter)}
@@ -2973,7 +2981,7 @@
       showStatusPng: tab === 'social' && d.smFormat === 'whatsapp_status', downloadStatusPng: this.downloadStatusPng,
       statusPngDownloading: Boolean(d.statusPngDownloading), statusPngLabel: d.statusPngDownloading ? 'Preparing PNG…' : 'Download PNG · 1080 × 1920',
       composeNewEmail: this.composeNewEmail, openEmailSend: this.openEmailSend,
-      emailSendOpen: d.emailSendOpen, closeEmailSend: this.closeEmailSend,
+      emailSendOpen: d.emailSendOpen, closeEmailSend: this.closeEmailSend, openOpticAdminMailDraft: this.openOpticAdminMailDraft,
       emailFromLabel: d.emailFromLabel || 'Classic Visions <support@classicvisions.net>',
       emailReplyTo: d.emailReplyTo || '', emailTo: d.emailTo || '', emailCc: d.emailCc || '', emailBcc: d.emailBcc || '', emailSubject: d.emailSubject || this.emailSubjectLine(),
       setEmailReplyTo: this.setEmailReplyTo, setEmailTo: this.setEmailTo, setEmailCc: this.setEmailCc, setEmailBcc: this.setEmailBcc, setEmailSubject: this.setEmailSubject,

@@ -8,6 +8,8 @@ import { useNavigate } from "react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { rememberStudioTool, studioToolForState } from "./navigation";
+import { stageStudioMailDraft } from "@/features/admin/email/brandedMailDraft";
+import { toast } from "@/hooks/use-toast";
 
 /**
  * DocStudioEmbed — mounts the Doc Studio dc-runtime natively in the admin page
@@ -249,6 +251,17 @@ function fetchTemplateMarkup(): Promise<string> {
 
 const DocStudioEmbed = () => {
   const navigate = useNavigate();
+  useEffect(() => {
+    const openDraft = (event: Event) => {
+      if (!stageStudioMailDraft((event as CustomEvent).detail)) {
+        toast({ title: "Draft couldn’t open", description: "The source document is unchanged. You can still use Doc Studio’s Download menu." });
+        return;
+      }
+      navigate("/admin/email");
+    };
+    window.addEventListener("ds:mail-draft", openDraft);
+    return () => window.removeEventListener("ds:mail-draft", openDraft);
+  }, [navigate]);
   const { user } = useAuth();
   const hostRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);

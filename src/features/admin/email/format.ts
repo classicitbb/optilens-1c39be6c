@@ -54,6 +54,7 @@ export function prefixSubject(prefix: "RE" | "FW", subject: string | null): stri
 }
 
 export type ComposeDraft = {
+  branded?: import("./brandedMailDraft").BrandedDraft;
   account: string;
   to: string;
   cc: string;
