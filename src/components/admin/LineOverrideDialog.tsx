@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { AlertTriangle, Calculator, CheckCircle2, Info, Loader2 } from "lucide-react";
 import MarginBadge from "./MarginBadge";
+import InnovationsPriceReference from "@/features/admin/rx-pricing/InnovationsPriceReference";
 
 const OVERRIDE_REASONS = [
   "Competitive match",
@@ -41,6 +43,8 @@ interface LineOverrideDialogProps {
   referenceType: string;
   /** The item id */
   referenceId: string;
+  /** Linked lens of the exact matrix cell being edited. */
+  matrixLensId?: string | null;
   /** Display name */
   itemName: string;
   /** Cost from the source table */
@@ -65,12 +69,14 @@ const LineOverrideDialog = ({
   sectionType,
   referenceType,
   referenceId,
+  matrixLensId,
   itemName,
   cost,
   currentPrice,
   marginFloor = 20,
   context,
 }: LineOverrideDialogProps) => {
+  const websitePriceInputId = useId();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [overridePrice, setOverridePrice] = useState("");
@@ -88,7 +94,12 @@ const LineOverrideDialog = ({
         .eq("pricelist_version_id", versionId)
         .eq("section_type", sectionType);
 
-      if (!sections?.length) return;
+      if (!sections?.length) {
+        setOverridePrice(String(currentPrice ?? ""));
+        setReason("");
+        setExistingId(null);
+        return;
+      }
       const sectionIds = (sections as any[]).map((s: any) => s.id);
 
       const { data: existing } = await (supabase.from("pricelist_line_overrides") as any)
@@ -122,6 +133,7 @@ const LineOverrideDialog = ({
   const priceDelta = parsedPrice != null && currentPrice != null ? parsedPrice - currentPrice : null;
   const floorPasses = margin == null || margin >= marginFloor;
   const isMatrixAllocation = referenceType === "matrix_allocation";
+  const supportsInnovationsReference = sectionType === "RX Lens Prices" && (isMatrixAllocation || referenceType === "lens");
   const contextNotes = context?.notes?.length
     ? context.notes
     : isMatrixAllocation
@@ -215,13 +227,16 @@ const LineOverrideDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[85dvh] flex-col gap-3 overflow-hidden p-4 sm:max-w-3xl sm:p-6">
+        <DialogHeader className="shrink-0">
           <DialogTitle className="text-sm font-semibold">
             Line Price Override
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Review and edit the website price for the selected price list line.
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-1 py-2">
           <div className="space-y-1">
             <p className="text-xs font-medium text-foreground truncate">{itemName}</p>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -234,129 +249,44 @@ const LineOverrideDialog = ({
             </div>
           </div>
 
-          <div className="grid gap-2 md:grid-cols-3">
-            <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                <Info className="h-3 w-3 text-primary" />
-                Inclusion
-              </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {context?.inclusionMode === "manual"
-                  ? "Linked manually from the matrix."
-                  : context?.inclusionMode === "list"
-                    ? "Linked from the list editor."
-                    : isMatrixAllocation
-                      ? "Eligible for Auto Price, but still manually editable."
-                      : "Line-level catalog item."}
-              </p>
-            </div>
-            <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                <Calculator className="h-3 w-3 text-primary" />
-                Current basis
-              </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Cost {cost != null ? `$${cost.toFixed(2)}` : "not available"}; current margin {currentMargin != null ? `${currentMargin.toFixed(1)}%` : "not available"}.
-              </p>
-            </div>
-            <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-                {floorPasses ? <CheckCircle2 className="h-3 w-3 text-emerald-600" /> : <AlertTriangle className="h-3 w-3 text-red-600" />}
-                Floor check
-              </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {margin != null
-                  ? `${margin.toFixed(1)}% margin vs ${marginFloor}% floor`
-                  : `Floor is ${marginFloor}%; enter a price to evaluate.`}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border overflow-hidden">
-            <div className="bg-muted/50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Pricing walkthrough
-            </div>
-            <div className="divide-y divide-border text-xs">
-              <div className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="text-muted-foreground">Cost basis</span>
-                <span className="font-mono text-foreground">{cost != null ? `$${cost.toFixed(2)} BBD` : "Unavailable"}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="text-muted-foreground">Current price</span>
-                <span className="font-mono text-foreground">{currentPrice != null ? `$${currentPrice.toFixed(2)} BBD` : "Unavailable"}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="text-muted-foreground">Override price</span>
-                <span className="font-mono font-semibold text-foreground">{parsedPrice != null ? `$${parsedPrice.toFixed(2)} BBD` : "Not set"}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="text-muted-foreground">Change from current</span>
-                <span className={priceDelta != null && priceDelta < 0 ? "font-mono text-red-600" : "font-mono text-emerald-600"}>
-                  {priceDelta != null ? `${priceDelta >= 0 ? "+" : "-"}$${Math.abs(priceDelta).toFixed(2)}` : "Unavailable"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-medium mb-1 block text-muted-foreground">
-                Cost (BBD)
+          <div className={supportsInnovationsReference ? "grid grid-cols-1 items-start gap-2 min-[360px]:grid-cols-2" : undefined}>
+            <div className="min-w-0">
+              <label htmlFor={websitePriceInputId} className="text-[11px] font-medium mb-1 block text-muted-foreground">
+                {supportsInnovationsReference ? "Website price (BBD / pair)" : "Override Price (BBD)"}
               </label>
-              <Input
-                value={cost != null ? cost.toFixed(2) : "—"}
-                disabled
-                className="h-7 text-xs text-left bg-muted/30"
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id={websitePriceInputId}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={overridePrice}
+                  onChange={(e) => setOverridePrice(e.target.value)}
+                  className="h-8 text-xs text-left min-w-0 flex-1"
+                  placeholder="Enter override price"
+                />
+                <MarginBadge
+                  marginPercent={margin != null ? parseFloat(margin.toFixed(1)) : null}
+                  cost={cost}
+                  sellPrice={parsedPrice}
+                  itemName={itemName}
+                  marginFloor={marginFloor}
+                />
+              </div>
+              {currentPrice != null && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Before override: BBD {currentPrice.toFixed(2)}
+                </p>
+              )}
             </div>
-            <div>
-              <label className="text-[11px] font-medium mb-1 block text-muted-foreground">
-                Current Price (BBD)
-              </label>
-              <Input
-                value={currentPrice != null ? currentPrice.toFixed(2) : "—"}
-                disabled
-                className="h-7 text-xs text-left bg-muted/30"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="text-[11px] font-medium mb-1 block text-muted-foreground">
-              Override Price (BBD)
-            </label>
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
-                value={overridePrice}
-                onChange={(e) => setOverridePrice(e.target.value)}
-                className="h-8 text-xs text-left flex-1"
-                placeholder="Enter override price"
+            {supportsInnovationsReference && (
+              <InnovationsPriceReference
+                versionId={versionId}
+                lensId={isMatrixAllocation ? matrixLensId ?? null : referenceId || null}
+                draftPairBbd={parsedPrice}
               />
-              <MarginBadge
-                marginPercent={margin != null ? parseFloat(margin.toFixed(1)) : null}
-                cost={cost}
-                sellPrice={parsedPrice}
-                itemName={itemName}
-                marginFloor={marginFloor}
-              />
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border bg-muted/10 px-3 py-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Inclusion logic
-            </div>
-            <ul className="mt-2 space-y-1.5">
-              {contextNotes.map((note) => (
-                <li key={note} className="flex gap-2 text-[11px] text-muted-foreground">
-                  <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
-                  <span>{note}</span>
-                </li>
-              ))}
-            </ul>
+            )}
           </div>
 
           <div>
@@ -393,14 +323,120 @@ const LineOverrideDialog = ({
             </div>
           )}
 
-          <div className="rounded-md border border-amber-300/60 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
-            <div className="font-semibold uppercase tracking-wide">Business basis</div>
-            <p className="mt-1">
-              Standard matrix pricing is designed to cover the most expensive available approved supplier at the configured floor margin. A manual override is allowed, but below-floor overrides require a reason so the pricing decision is visible later.
-            </p>
-          </div>
+          <details className="rounded-md border border-border">
+            <summary className="cursor-pointer px-3 py-2 text-xs font-medium">Pricing and inclusion details</summary>
+            <div className="space-y-3 px-2 pb-2">
+              <div className="grid gap-2 md:grid-cols-3">
+                <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                    <Info className="h-3 w-3 text-primary" />
+                    Inclusion
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {context?.inclusionMode === "manual"
+                      ? "Linked manually from the matrix."
+                      : context?.inclusionMode === "list"
+                        ? "Linked from the list editor."
+                        : isMatrixAllocation
+                          ? "Eligible for Auto Price, but still manually editable."
+                          : "Line-level catalog item."}
+                  </p>
+                </div>
+                <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                    <Calculator className="h-3 w-3 text-primary" />
+                    Current basis
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Cost {cost != null ? `$${cost.toFixed(2)}` : "not available"}; current margin {currentMargin != null ? `${currentMargin.toFixed(1)}%` : "not available"}.
+                  </p>
+                </div>
+                <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                    {floorPasses ? <CheckCircle2 className="h-3 w-3 text-emerald-600" /> : <AlertTriangle className="h-3 w-3 text-red-600" />}
+                    Floor check
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {margin != null
+                      ? `${margin.toFixed(1)}% margin vs ${marginFloor}% floor`
+                      : `Floor is ${marginFloor}%; enter a price to evaluate.`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-border overflow-hidden">
+                <div className="bg-muted/50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Pricing walkthrough
+                </div>
+                <div className="divide-y divide-border text-xs">
+                  <div className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-muted-foreground">Cost basis</span>
+                    <span className="font-mono text-foreground">{cost != null ? `$${cost.toFixed(2)} BBD` : "Unavailable"}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-muted-foreground">Current price</span>
+                    <span className="font-mono text-foreground">{currentPrice != null ? `$${currentPrice.toFixed(2)} BBD` : "Unavailable"}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-muted-foreground">Override price</span>
+                    <span className="font-mono font-semibold text-foreground">{parsedPrice != null ? `$${parsedPrice.toFixed(2)} BBD` : "Not set"}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-muted-foreground">Change from current</span>
+                    <span className={priceDelta != null && priceDelta < 0 ? "font-mono text-red-600" : "font-mono text-emerald-600"}>
+                      {priceDelta != null ? `${priceDelta >= 0 ? "+" : "-"}$${Math.abs(priceDelta).toFixed(2)}` : "Unavailable"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-medium mb-1 block text-muted-foreground">
+                    Cost (BBD)
+                  </label>
+                  <Input
+                    value={cost != null ? cost.toFixed(2) : "—"}
+                    disabled
+                    className="h-7 text-xs text-left bg-muted/30"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium mb-1 block text-muted-foreground">
+                    Current Price (BBD)
+                  </label>
+                  <Input
+                    value={currentPrice != null ? currentPrice.toFixed(2) : "—"}
+                    disabled
+                    className="h-7 text-xs text-left bg-muted/30"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-md border border-border bg-muted/10 px-3 py-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Inclusion logic
+                </div>
+                <ul className="mt-2 space-y-1.5">
+                  {contextNotes.map((note) => (
+                    <li key={note} className="flex gap-2 text-[11px] text-muted-foreground">
+                      <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+                      <span>{note}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-md border border-amber-300/60 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-200">
+                <div className="font-semibold uppercase tracking-wide">Business basis</div>
+                <p className="mt-1">
+                  Standard matrix pricing is designed to cover the most expensive available approved supplier at the configured floor margin. A manual override is allowed, but below-floor overrides require a reason so the pricing decision is visible later.
+                </p>
+              </div>
+            </div>
+          </details>
         </div>
-        <DialogFooter className="gap-2">
+        <DialogFooter className="shrink-0 gap-2 border-t pt-2">
           {existingId && (
             <Button
               variant="outline"
