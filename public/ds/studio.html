@@ -412,6 +412,20 @@
           </div>
         </div>
 
+        <sc-if value="{{ showSocialPhotoTools }}">
+          <fieldset style="border:1px solid #d9d7cf;border-radius:9px;margin:0;padding:12px;color:#0B1E35">
+            <legend style="font-weight:700;padding:0 4px">Add an image</legend>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" onClick="{{ pickSocialBackground }}" style="padding:7px 10px">Use as background</button>
+              <button type="button" onClick="{{ pickSocialInline }}" style="padding:7px 10px">Insert inline</button>
+              <sc-if value="{{ hasSocialBackground }}"><button type="button" onClick="{{ clearSocialBackground }}" style="padding:7px 10px">Remove background</button></sc-if>
+            </div>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px">
+              <input type="checkbox" checked="{{ smPlainCanvasChecked }}" onChange="{{ toggleSmPlainCanvas }}"> Blank canvas (no logo or branded frame)
+            </label>
+          </fieldset>
+        </sc-if>
+
           <sc-if value="{{ isWhatsAppStatus }}">
             <fieldset style="border:1px solid #d9d7cf;border-radius:9px;margin:0 0 16px;padding:12px;color:#0B1E35">
               <legend style="font-weight:700;padding:0 4px">WhatsApp Status sizing</legend>
@@ -947,6 +961,7 @@
             <button onClick="{{ deleteActiveFile }}" title="Delete" aria-label="Delete" style="height:38px;width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1.5px solid #e4c8c8;border-radius:9px;background:#fff;color:#a23b3b;cursor:pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
           </sc-if>
           <sc-if value="{{ showStatusPng }}"><button type="button" onClick="{{ downloadStatusPng }}" disabled="{{ statusPngDownloading }}" style="min-height:38px;padding:10px 15px;border:1px solid #1A8A9C;border-radius:9px;background:#fff;color:#0B1E35;font-weight:700;cursor:pointer">{{ statusPngLabel }}</button></sc-if>
+          <sc-if value="{{ showOtherSocialPng }}"><button type="button" onClick="{{ downloadCurrentSocialPng }}" disabled="{{ statusPngDownloading }}" style="min-height:38px;padding:10px 15px;border:1px solid #1A8A9C;border-radius:9px;background:#fff;color:#0B1E35;font-weight:700;cursor:pointer">{{ otherSocialPngLabel }}</button></sc-if>
           <sc-if value="{{ showCopyNow }}" hint-placeholder-val="{{ true }}"><button onClick="{{ copyNow }}" style="min-height:38px;padding:10px 20px;border:0;border-radius:9px;background:#C89130;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 6px 18px -6px rgba(200,145,48,.6)">{{ copyLabel }}</button></sc-if>
         </div>
       </div></sc-if>
