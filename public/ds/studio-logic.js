@@ -62,7 +62,7 @@
     sgPhone: '+1 246 433-4928', sgEmail: 'email@classicvisions.net',
     sgWeb: 'www.classicvisions.net', sgTagline: '', sgLogo: true,
     emailLib: [], letterLib: [], sigLib: [], snippets: [],
-    smFormat: 'instagram', smStyle: 'navy', smHeadline: 'Vision starts here.', smHeadlineAlign: 'left', smHeadlineItalic: false, smBody: '', smSub: '', smHandle: '@classicvisions', smPostLib: [],
+    smFormat: 'instagram', smStyle: 'navy', smHeadline: 'Vision starts here.', smHeadlineAlign: 'left', smHeadlineItalic: false, smBody: '', smSub: '', smHandle: '@classicvisions', smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, smPostLib: [],
     copied: '', libraryDelete: null,
     // Shipping label
     slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to',
@@ -160,6 +160,7 @@
 
   componentWillUnmount() {
     super.componentWillUnmount?.();
+    this._sidebarDragCleanup?.();
     document.removeEventListener('pointerdown', this.dismissEmailContacts, true);
     document.removeEventListener('focusin', this.dismissEmailContacts, true);
     document.removeEventListener('keydown', this.emailContactsKey, true);
@@ -243,7 +244,7 @@
   };
 
   // ---------- persistence ----------
-  persist = () => { try { const { innovationsInvoiceLoading, innovationsInvoiceMessage, copied, libraryDelete, brandOpen, dlOpen, docxOpen, dsCustomers, emailContacts, emailContactSearch, emailSendOpen, emailContactsOpen, emailCcOpen, emailBccOpen, emailSending, emailSendError, emailTo, emailCc, emailBcc, emailSubject, staffInviteDraft, billingFiles, sharedBillingFiles, myFiles, billShareUsers, fileShareUsers, billingFilesLoaded, myFilesLoaded, fileSaveDialogOpen, fileSaveDialogKind, fileSaveDialogMode, fileSaveDialogType, fileSaveDialogName, fileSaveDialogError, fileShareOpen, billShareOpen, ...rest } = this.state; if (staffInviteDraft) { delete rest.emBody; } localStorage.setItem(this.KEY, JSON.stringify(rest)); } catch (e) {} };
+  persist = () => { try { const { statusPngDownloading, innovationsInvoiceLoading, innovationsInvoiceMessage, copied, libraryDelete, brandOpen, dlOpen, docxOpen, dsCustomers, emailContacts, emailContactSearch, emailSendOpen, emailContactsOpen, emailCcOpen, emailBccOpen, emailSending, emailSendError, emailTo, emailCc, emailBcc, emailSubject, staffInviteDraft, billingFiles, sharedBillingFiles, myFiles, billShareUsers, fileShareUsers, billingFilesLoaded, myFilesLoaded, fileSaveDialogOpen, fileSaveDialogKind, fileSaveDialogMode, fileSaveDialogType, fileSaveDialogName, fileSaveDialogError, fileShareOpen, billShareOpen, ...rest } = this.state; if (staffInviteDraft) { delete rest.emBody; } localStorage.setItem(this.KEY, JSON.stringify(rest)); } catch (e) {} };
   persistSoon = () => { clearTimeout(this._pt); this._pt = setTimeout(this.persist, 350); };
   set = (k, v) => { this.setState({ [k]: v }, () => { this.persistSoon(); if (this.isBillingField(k)) this.scheduleBillingAutosave(); if (this.isCurrentFileField(k)) this.scheduleFileAutosave(); if (this.isIssuerField(k)) this.saveDocStudioSettingsSoon(); }); };
   toast = (m) => { this.setState({ copied: m }); clearTimeout(this._tt); this._tt = setTimeout(() => this.setState({ copied: '' }), 2200); };
@@ -866,6 +867,15 @@
     return d.innerHTML;
   };
 
+  statusSize = (value, fallback, min, max) => value == null || value === '' || !Number.isFinite(Number(value)) ? fallback : Math.min(max, Math.max(min, Math.round(Number(value))));
+  statusControls = () => [
+    ['smStatusBody', 'Body text', 56, 42, 76, ' px'],
+    ['smStatusHeader', 'Header and logo', 100, 75, 125, '%'],
+    ['smStatusFooter', 'Footer', 100, 75, 125, '%']
+  ].map(([key, label, fallback, min, max, unit]) => {
+    const value = this.statusSize(this.state[key], fallback, min, max);
+    return { label, min, max, value, display: value + unit, onChange: e => this.set(key, this.statusSize(e.target.value, fallback, min, max)) };
+  });
   styleSocialBody = (html, opts) => {
     const safe = this.sanitize(html || '');
     if (!safe) return '';
@@ -1280,9 +1290,12 @@
     }
     if (fk === 'whatsapp_status') {
       const pad = 70, hlSz = this.fitFont(Math.min(114, Math.round(w*0.102)), fit.head, 36);
-      const body = this.styleSocialBody(d.smBody, { base: 26, scale: fit.body, color: s.sub, strong: s.txt, accent: s.acc });
-      const subSz = this.fitFont(26, fit.body, 12);
-      return `<div style="${root}"><div style="position:absolute;top:0;left:0;right:0;height:5px;background:${s.acc}"></div><div style="position:absolute;top:${pad}px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px"><img src="${logo}" width="64" height="64" alt="" style="display:block;width:64px;height:64px"><div style="text-align:center"><div style="font:800 17px/1 ${FF};letter-spacing:.05em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 9px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:6px">OPTICAL · BARBADOS</div></div><div style="width:36px;height:2px;background:${s.acc};margin-top:6px"></div></div><div style="position:absolute;top:${Math.round(h*0.22)}px;left:${pad}px;right:${pad}px;bottom:${Math.round(h*0.13)}px;display:flex;flex-direction:column;align-items:${hAlign==='left'?'flex-start':hAlign==='right'?'flex-end':'center'};justify-content:flex-start"><div style="font:800 ${hlSz}px/0.96 ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(24*fit.body)}px;text-align:${hAlign}">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(24*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;padding:0 ${pad}px ${pad}px"><div style="height:1px;background:${s.sep};margin-bottom:24px"></div><div style="text-align:center;font:600 15px/1 ${FF};letter-spacing:.1em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="margin-top:12px;text-align:center;font:600 17px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:${s.acc}"></div></div>`;
+      const bodySize = this.statusSize(d.smStatusBody, 56, 42, 76);
+      const hs = n => Math.round(n * this.statusSize(d.smStatusHeader, 100, 75, 125) / 100);
+      const fs = n => Math.round(n * this.statusSize(d.smStatusFooter, 100, 75, 125) / 100);
+      const body = this.styleSocialBody(d.smBody, { base: bodySize, scale: 1, color: s.sub, strong: s.txt, accent: s.acc });
+      const subSz = Math.round(bodySize * .8);
+      return `<div style="${root}"><div style="position:absolute;top:0;left:0;right:0;height:5px;background:${s.acc}"></div><div style="position:absolute;top:${pad}px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px"><img src="${logo}" width="${hs(128)}" height="${hs(128)}" alt="" style="display:block;width:${hs(128)}px;height:${hs(128)}px"><div style="text-align:center"><div style="font:800 ${hs(34)}px/1 ${FF};letter-spacing:.05em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 ${hs(22)}px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:6px">OPTICAL · BARBADOS</div></div><div style="width:${hs(72)}px;height:${hs(4)}px;background:${s.acc};margin-top:6px"></div></div><div data-status-content style="position:absolute;top:${hs(240) + 130}px;left:${pad}px;right:${pad}px;bottom:${fs(94) + 148}px;overflow:hidden;display:flex;flex-direction:column;align-items:${hAlign==='left'?'flex-start':hAlign==='right'?'flex-end':'center'};justify-content:flex-start"><div style="font:800 ${hlSz}px/0.96 ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="font:400 ${bodySize}px/1.42 ${FF};color:${s.sub};margin-top:24px;text-align:${hAlign}">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(24*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;padding:0 ${pad}px 112px"><div style="height:1px;background:${s.sep};margin-bottom:24px"></div><div style="text-align:center;font:600 ${fs(32)}px/1 ${FF};letter-spacing:.1em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="margin-top:12px;text-align:center;font:600 ${fs(34)}px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div><div style="position:absolute;bottom:0;left:0;right:0;height:5px;background:${s.acc}"></div></div>`;
     }
     const pad=56, logoSz=46, topH=106, botH=70;
     const hlSz = this.fitFont(fk==='instagram' ? Math.min(90,Math.round(w*0.083)) : Math.min(68,Math.round(h*0.108)), fit.head, fk==='instagram' ? 30 : 22);
@@ -1295,9 +1308,91 @@
     const body = this.styleSocialBody(d.smBody, { base: subSz, scale: 1, color: s.sub, strong: s.txt, accent: s.acc });
     return `<div style="${root}">${leftAccent}${topBar}<div style="position:absolute;top:0;left:${leftPad}px;right:${pad}px;height:${topH}px;display:flex;align-items:center"><div style="display:flex;align-items:center;gap:12px"><img src="${logo}" width="${logoSz}" height="${logoSz}" alt="" style="display:block;width:${logoSz}px;height:${logoSz}px;flex:none"><div><div style="font:800 16px/1 ${FF};letter-spacing:.04em;color:${s.txt}">CLASSIC VISIONS</div><div style="font:700 8.5px/1 ${FF};letter-spacing:.24em;color:${s.acc};margin-top:5px">OPTICAL · BARBADOS</div></div></div></div><div style="position:absolute;top:${topH}px;left:${leftPad}px;right:${pad}px;height:2px;background:${s.acc}"></div><div style="position:absolute;top:${topH+2}px;left:${leftPad}px;right:${pad}px;bottom:${botH}px;display:flex;flex-direction:column;justify-content:flex-start;padding-top:${Math.round(h*0.09)}px;box-sizing:border-box"><div style="font:800 ${hlSz}px/${hlSz>60?'0.96':'1.08'} ${FF};letter-spacing:-.03em;color:${s.txt};${headlineExtra};${this.clampTextStyle()}">${headline}</div>${body?`<div style="margin-top:${Math.round(h*0.02*fit.body)}px">${body}</div>`:''}${sub?`<div style="margin-top:${Math.round(h*0.022*fit.body)}px;font:400 ${subSz}px/1.35 ${FF};color:${s.sub};text-align:${hAlign};${this.clampTextStyle()}">${sub}</div>`:''}</div><div style="position:absolute;bottom:0;left:${leftPad}px;right:${pad}px;height:${botH}px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid ${s.sep}"><div style="font:600 11.5px/1 ${FF};letter-spacing:.12em;text-transform:uppercase;color:${s.sub}">${web}</div>${handle?`<div style="font:600 14px/1 ${FF};color:${s.sub};${this.clampTextStyle()}">${handle}</div>`:''}</div>${botBar}</div>`;
   };
+  socialImageData = async (src, signal) => {
+    const url = new URL(src, location.href);
+    if (url.protocol === 'data:') {
+      if (!/^data:image\/(?:png|jpe?g|webp|gif|svg\+xml)(?:[;,])/i.test(url.href)) throw new Error('This post contains an unsupported image.');
+      return url.href;
+    }
+    if (url.protocol !== 'https:' && url.origin !== location.origin) throw new Error('Use a secure image URL before exporting.');
+    const response = await fetch(url.href, { signal, credentials: 'same-origin' });
+    if (!response.ok) throw new Error('An image could not be loaded.');
+    const blob = await response.blob();
+    if (!/^image\/(?:png|jpe?g|webp|gif|svg\+xml)$/i.test(blob.type) || blob.size > 12 * 1024 * 1024) throw new Error('An image format or size is not supported.');
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('An image could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  };
+  downloadStatusPng = async () => {
+    if (this.state.smFormat !== 'whatsapp_status' || this.statusPngBusy) return;
+    const fmt = this.SM_FMTS.whatsapp_status;
+    const filename = this.slug(this.state.smHeadline || 'Classic Visions WhatsApp Status') + '.png';
+    const staging = document.createElement('div');
+    staging.setAttribute('aria-hidden', 'true');
+    staging.style.cssText = 'position:fixed;left:-20000px;top:0;pointer-events:none';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    this.statusPngBusy = true;
+    this.setState({ statusPngDownloading: true });
+    try {
+      staging.innerHTML = this.buildSocialPost();
+      // Match the text metrics used in the isolated SVG image, where the page's remote fonts aren't available.
+      for (const el of staging.querySelectorAll('[style]')) {
+        if (el.style.fontFamily) el.style.fontFamily = 'Arial,sans-serif';
+      }
+      const artwork = staging.firstElementChild;
+      artwork.style.fontFamily = 'Arial,sans-serif';
+      document.body.appendChild(staging);
+      const images = Array.from(artwork.querySelectorAll('img'));
+      await Promise.all(images.map(async image => {
+        const src = image.getAttribute('src');
+        if (!src) throw new Error('An image has no source.');
+        const data = await this.socialImageData(src, controller.signal);
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        image.src = data;
+        await image.decode();
+      }));
+      const area = artwork.querySelector('[data-status-content]');
+      if (area && (area.scrollHeight > area.clientHeight + 2 || area.scrollWidth > area.clientWidth + 2)) {
+        this.toast('This post will not fit. Reduce a size or shorten the text before downloading.');
+        return;
+      }
+      const markup = new XMLSerializer().serializeToString(artwork);
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + fmt.w + '" height="' + fmt.h + '"><foreignObject width="100%" height="100%">' + markup + '</foreignObject></svg>';
+      const rendered = new Image();
+      rendered.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      await rendered.decode();
+      const canvas = document.createElement('canvas'); canvas.width = fmt.w; canvas.height = fmt.h;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Image rendering is not available.');
+      context.drawImage(rendered, 0, 0, fmt.w, fmt.h);
+      if (context.getImageData(1, 1, 1, 1).data[3] === 0) throw new Error('This browser did not render the image.');
+      const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG conversion failed.')), 'image/png'));
+      this.downloadFile(filename, png, 'image/png');
+      this.toast('Full-resolution PNG downloaded');
+    } catch (_error) {
+      this.toast('Could not download the PNG. Check that all images load, then try again.');
+    } finally {
+      clearTimeout(timer);
+      staging.remove();
+      this.statusPngBusy = false;
+      this.setState({ statusPngDownloading: false });
+    }
+  };
   openSmFull = () => {
     const d = this.state, f = this.SM_FMTS[d.smFormat||'instagram'];
     const base = location.href.replace(/[^/]*$/,'');
+    if (d.smFormat === 'whatsapp_status') {
+      const area = document.querySelector('[data-status-content]');
+      if (area && area.scrollHeight > area.clientHeight + 2) {
+        this.toast('This post is too long at these sizes. Reduce the sizes or shorten the text before export.');
+        return;
+      }
+    }
     let postHtml = this.buildSocialPost();
     postHtml = postHtml.replace(/src="assets\//g, `src="${base}assets/`);
     const w = window.open('','_blank','width=1200,height=900');
@@ -1966,7 +2061,7 @@
     email: ['emHeader', 'emFooter', 'emEyebrow', 'emPreheader', 'emHeading', 'emCta', 'emCtaUrl', 'emHeroUrl', 'emTagline', 'emDisclaimer', 'emBody'],
     letter: ['docType', 'ltRule', 'ltSpacing', 'ltDate', 'ltRecipient', 'ltSubject', 'ltSignName', 'ltSignTitle', 'ltEyebrow', 'ltAmount', 'ltTo', 'ltFrom', 'ltRe', 'ltBody'],
     signature: ['sgName', 'sgTitle', 'sgPhone', 'sgEmail', 'sgWeb', 'sgTagline', 'sgLogo'],
-    social: ['smFormat', 'smStyle', 'smHeadline', 'smHeadlineAlign', 'smHeadlineItalic', 'smBody', 'smSub', 'smHandle'],
+    social: ['smFormat', 'smStyle', 'smHeadline', 'smHeadlineAlign', 'smHeadlineItalic', 'smBody', 'smSub', 'smHandle', 'smStatusBody', 'smStatusHeader', 'smStatusFooter'],
     shiplabel: ['slMode', 'slFromCaption', 'slToCaption', 'slFromName', 'slFromAddr', 'slFromPhone', 'slToName', 'slToCompany', 'slToAddr', 'slToPhone', 'slCarrier', 'slService', 'slTracking', 'slWeight', 'slDims', 'slNote', 'selectedShipCustomer'],
     statement: ['stCustomer', 'stAccount', 'stAddr', 'stFrom', 'stTo', 'stCurrency', 'stOpenBal', 'stRows', 'stNote', 'selectedStatementCustomer']
   };
@@ -2152,7 +2247,7 @@
 
   applyFile = (file) => {
     const type = file.fileType;
-    const fields = file.fileType === 'shiplabel' ? { slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to', ...file.content } : (file.content || {});
+    const fields = file.fileType === 'shiplabel' ? { slMode: 'shipping', slFromCaption: 'From', slToCaption: 'Ship to', ...file.content } : file.fileType === 'social' ? { smStatusBody: 56, smStatusHeader: 100, smStatusFooter: 100, ...file.content } : (file.content || {});
     const cur = this.state.tab;
     this.syncTiny(cur);
     this.destroyTiny(cur);
@@ -2296,33 +2391,64 @@
     this.setState({ currentFileId: '', currentFileKind: '', currentFileType: '', currentFileVersion: '', currentFileName: '', currentFileIsTemplate: false, currentFileAccess: 'owner', currentFileIsOwner: true, fileSaveState: 'DB save ready' }, this.persistSoon);
   };
 
-  clampSidebarWidth = (value) => {
-    const workspace = Math.max(640, window.innerWidth || 1188);
-    const max = Math.min(792, Math.max(320, workspace - 420));
-    return Math.max(320, Math.min(max, Math.round(Number(value) || 396)));
+  sidebarWidthBounds = (separator = document.querySelector('[data-ds-sidebar-resizer]')) => {
+    const workspace = separator?.parentElement?.clientWidth || window.innerWidth || 1188;
+    const available = Math.max(2, workspace - (separator?.offsetWidth || 12));
+    const min = Math.min(320, Math.floor(available * 0.5));
+    const preview = Math.min(420, Math.ceil(available * 0.4));
+    return { min, max: Math.max(min, Math.min(792, available - preview)) };
+  };
+  clampSidebarWidth = (value, separator) => {
+    const { min, max } = this.sidebarWidthBounds(separator);
+    return Math.max(min, Math.min(max, Math.round(Number(value) || 396)));
+  };
+  resizeSidebarWithKeyboard = (e) => {
+    const handle = e.currentTarget;
+    const { min, max } = this.sidebarWidthBounds(handle);
+    const start = handle.previousElementSibling?.getBoundingClientRect().width || this.state.sidebarWidth;
+    const step = e.shiftKey ? 48 : 16;
+    const target = e.key === 'Home' ? min : e.key === 'End' ? max
+      : e.key === 'ArrowLeft' ? start - step : e.key === 'ArrowRight' ? start + step : null;
+    if (target === null) return;
+    e.preventDefault();
+    this.setState({ sidebarWidth: this.clampSidebarWidth(target, handle) }, this.persistSoon);
   };
   startSidebarDrag = (e) => {
-    const touch = e.touches && e.touches[0];
-    const startX = touch ? touch.clientX : e.clientX;
-    const startW = this.state.sidebarWidth || 396;
+    if (e.button !== 0 || e.isPrimary === false) return;
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId;
+    const startX = e.clientX;
+    const startW = handle.previousElementSibling?.getBoundingClientRect().width || this.state.sidebarWidth || 396;
     e.preventDefault();
+    handle.focus({ preventScroll: true });
+    this._sidebarDragCleanup?.();
     this.setState({ sidebarDragging: true });
-    const move = (ev) => {
-      const mt = ev.touches && ev.touches[0];
-      const x = mt ? mt.clientX : ev.clientX;
-      this.setState({ sidebarWidth: this.clampSidebarWidth(startW + x - startX) }, this.persistSoon);
+    const move = (event) => {
+      if (event.pointerId !== pointerId) return;
+      this.setState({ sidebarWidth: this.clampSidebarWidth(startW + event.clientX - startX, handle) });
     };
-    const up = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
-      window.removeEventListener('touchmove', move);
-      window.removeEventListener('touchend', up);
+    const cleanup = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      window.removeEventListener('blur', finish);
+      handle.removeEventListener('lostpointercapture', finish);
+      if (handle.hasPointerCapture?.(pointerId)) handle.releasePointerCapture(pointerId);
+      this._sidebarDragCleanup = null;
+    };
+    const finish = (event) => {
+      if (event.pointerId != null && event.pointerId !== pointerId) return;
+      cleanup();
       this.setState({ sidebarDragging: false }, this.persistSoon);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
-    window.addEventListener('touchmove', move, { passive: false });
-    window.addEventListener('touchend', up);
+    this._sidebarDragCleanup = cleanup;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+    window.addEventListener('blur', finish);
+    handle.addEventListener('lostpointercapture', finish);
+    // Pointer capture keeps the gesture attached even over the text editor's iframe.
+    try { handle.setPointerCapture?.(pointerId); } catch (error) { /* window listeners still cover the current document */ }
   };
 
   loadBillingFiles = async () => {
@@ -2837,6 +2963,7 @@
       };
     });
     const sidebarWidth = this.clampSidebarWidth(d.sidebarWidth || 396);
+    const { min: minSidebarWidth, max: maxSidebarWidth } = this.sidebarWidthBounds();
     return {
       tab,
       isFiles: tab === 'files', isEmail: tab === 'email', isLetter: tab === 'letter', isSig: tab === 'signature', isSocial: tab === 'social', isShiplabel: tab === 'shiplabel', isStatement: tab === 'statement', isBilling: tab === 'billing', showEmailInvoice: tab === 'billing' && d.billType === 'invoice', emailInvoice: this.emailInvoice,
@@ -2851,6 +2978,8 @@
       downloadSignatureHtml: this.downloadSignatureHtml, downloadSignatureImage: this.downloadSignatureImage, copySignatureImage: this.copySignatureImage, insertSignatureInEmail: this.insertSignatureInEmail,
       slMode: d.slMode || 'shipping', isShippingMode: d.slMode !== 'customer', setLabelMode: this.setLabelMode, labelRecipientCaption: d.slMode === 'customer' ? 'Customer' : 'Ship to',
       copyNow: this.copyNow, printLetter: this.printLetter,
+      showStatusPng: tab === 'social' && d.smFormat === 'whatsapp_status', downloadStatusPng: this.downloadStatusPng,
+      statusPngDownloading: Boolean(d.statusPngDownloading), statusPngLabel: d.statusPngDownloading ? 'Preparing PNG…' : 'Download PNG · 1080 × 1920',
       composeNewEmail: this.composeNewEmail, openEmailSend: this.openEmailSend,
       emailSendOpen: d.emailSendOpen, closeEmailSend: this.closeEmailSend, openOpticAdminMailDraft: this.openOpticAdminMailDraft,
       emailFromLabel: d.emailFromLabel || 'Classic Visions <support@classicvisions.net>',
@@ -2874,10 +3003,11 @@
       fileSaveDialogDescription: d.fileSaveDialogMode === 'template' ? 'Create a reusable email template in Saved templates.' : d.fileSaveDialogMode === 'save-as' ? 'Create a new copy with this name.' : d.fileSaveDialogMode === 'rename' ? 'Choose a new name for this saved file.' : 'Choose a name for this new file.',
       fileSaveDialogSubmitLabel: d.fileSaveDialogMode === 'template' ? 'Save template' : d.fileSaveDialogMode === 'save-as' ? 'Save copy' : d.fileSaveDialogMode === 'rename' ? 'Rename' : 'Save',
       closeFileSaveDialog: this.closeFileSaveDialog, setFileSaveDialogName: this.setFileSaveDialogName, submitFileSaveDialog: this.submitFileSaveDialog,
+      sidebarWidth, minSidebarWidth, maxSidebarWidth, resizeSidebarWithKeyboard: this.resizeSidebarWithKeyboard,
       sidebarStyle: `width:${sidebarWidth}px;flex:none;background:#fff;border-right:1px solid #e7e4db;overflow:auto`,
-      sidebarResizerStyle: `width:8px;flex:none;cursor:col-resize;background:${d.sidebarDragging ? '#1A8A9C' : '#e7e4db'};border-right:1px solid #d8d2c4;outline:none;transition:background .12s`,
+      sidebarResizerStyle: `width:12px;flex:none;cursor:col-resize;touch-action:none;user-select:none;background:${d.sidebarDragging ? '#1A8A9C' : '#e7e4db'};border-right:1px solid #d8d2c4;transition:background .12s`,
       startSidebarDrag: this.startSidebarDrag,
-      showCopyNow: !['files', 'email', 'letter'].includes(tab),
+      showCopyNow: !['files', 'email', 'letter'].includes(tab) && !(tab === 'social' && d.smFormat === 'whatsapp_status'),
       previewAreaStyle: tab === 'files' ? 'flex:1;min-height:0;overflow:hidden;padding:0' : 'flex:1;min-height:0;overflow:auto;padding:34px 28px',
       sortMyFiles: this.sortMyFiles,
       myFileTypeTree: (() => {
@@ -2929,6 +3059,7 @@
       saveSnippet: this.saveSnippet, saveEmail: this.saveEmail, saveLetter: this.saveLetter, saveSig: this.saveSig,
       toolBtn: "width:32px;height:30px;border:1px solid #d9d7cf;border-radius:6px;background:#fff;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer",
       smFormatOpts, smStyleOpts, smPostLib, savePost: this.savePost, openSmFull: this.openSmFull,
+      isWhatsAppStatus: d.smFormat === 'whatsapp_status', smStatusControls: this.statusControls(),
       hasSmPostLib: smPostLib.length > 0, noSmPostLib: smPostLib.length === 0,
       smHeadlineV: d.smHeadline ?? '', smSubV: d.smSub ?? '', smHandleV: d.smHandle ?? '',
       smHeadlineOn: (e) => this.set('smHeadline', e.target.value), smSubOn: (e) => this.set('smSub', e.target.value), smHandleOn: (e) => this.set('smHandle', e.target.value),

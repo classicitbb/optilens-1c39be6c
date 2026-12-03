@@ -164,4 +164,3 @@ export function brandedMailEml(subject: string, message: { html: string; text: s
     "--" + boundary + "--", "",
   ].join("\r\n");
 }
-

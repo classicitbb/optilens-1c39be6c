@@ -80,7 +80,7 @@ const NATIVE_CSS = `
 .ds-native-host :is(input,textarea)::placeholder{color:#8a93a0!important}
 .ds-native-host :is(input,textarea,select):disabled{background-color:#f1efe8!important;color:#8a93a0!important}
 /* Sidebar: dense, utilitarian control panel on the workspace tokens (mono labels, 4px blocks). */
-.ds-native-host .ds-sidebar{background:#fafaf8!important;border-right:1px solid #d9d7cf!important;color:#0B1E35;width:360px!important}
+.ds-native-host .ds-sidebar{background:#fafaf8!important;border-right:1px solid #d9d7cf!important;color:#0B1E35}
 .ds-native-host .ds-sidebar>div{padding:14px 14px 32px!important;gap:12px!important}
 .ds-native-host .ds-sidebar :is(div,span,label)[style*="text-transform: uppercase"]{font:500 10.5px/1.2 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace!important;letter-spacing:.08em!important;color:#5b6b7c!important;margin-bottom:5px!important}
 .ds-native-host .ds-sidebar :is(input,select,textarea){padding:6px 8px!important;border-radius:4px!important;font-size:12.5px!important}
