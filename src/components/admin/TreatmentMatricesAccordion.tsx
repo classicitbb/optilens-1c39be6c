@@ -406,6 +406,7 @@ const TreatmentMatricesAccordion = ({ versionId, showUSD, fxRate, onPendingChang
   const [supplierScopeSet, setSupplierScopeSet] = useState<Set<string>>(new Set());
   const [overrideTarget, setOverrideTarget] = useState<null | {
     allocationId: string;
+    lensId: string | null;
     itemName: string;
     cost: number | null;
     currentPrice: number | null;
@@ -493,6 +494,7 @@ const TreatmentMatricesAccordion = ({ versionId, showUSD, fxRate, onPendingChang
     const lensName = lens?.name ?? (allocation.lens_id ? lensNameMap.get(allocation.lens_id) : null) ?? "Unlinked matrix cell";
     setOverrideTarget({
       allocationId: String(allocation.id),
+      lensId: allocation.lens_id ?? null,
       itemName: lensName,
       cost: lens?.base_price != null ? lens.base_price * 2 : null,
       currentPrice: allocation.allocated_price_bbd,
@@ -1221,6 +1223,7 @@ const TreatmentMatricesAccordion = ({ versionId, showUSD, fxRate, onPendingChang
       />
 
       <LineOverrideDialog
+        key={`${versionId ?? ""}:${overrideTarget?.allocationId ?? ""}:${overrideTarget?.lensId ?? ""}`}
         open={!!overrideTarget}
         onOpenChange={(value) => {
           if (!value) setOverrideTarget(null);
@@ -1229,6 +1232,7 @@ const TreatmentMatricesAccordion = ({ versionId, showUSD, fxRate, onPendingChang
         sectionType="RX Lens Prices"
         referenceType="matrix_allocation"
         referenceId={overrideTarget?.allocationId ?? ""}
+        matrixLensId={overrideTarget?.lensId ?? null}
         itemName={overrideTarget?.itemName ?? ""}
         cost={overrideTarget?.cost ?? null}
         currentPrice={overrideTarget?.currentPrice ?? null}

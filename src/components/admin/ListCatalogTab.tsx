@@ -1421,6 +1421,7 @@ const ListCatalogTab = ({
       <LensPickerPopover open={lensPickerOpen} onOpenChange={setLensPickerOpen} onPick={handleLensPick} mode={pickerTarget?.mode === "add-addon" ? "all" : "lens-only"} currentId={null} hideFinished={catalogType === "rx"} wsplOnly={catalogType === "stock"} />
       <SupplyPickerPopover open={supplyPickerOpen} onOpenChange={setSupplyPickerOpen} onPick={handleSupplyPick} currentId={null} categoryFilter={null} />
       <LineOverrideDialog
+        key={`${versionId ?? ""}:${overrideTarget?.sectionType ?? ""}:${overrideTarget?.referenceId ?? ""}`}
         open={!!overrideTarget}
         onOpenChange={(v) => {if (!v) setOverrideTarget(null);}}
         versionId={versionId ?? null}
