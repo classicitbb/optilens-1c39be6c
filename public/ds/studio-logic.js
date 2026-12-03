@@ -1367,7 +1367,7 @@
       this.downloadFile(filename, png, 'image/png');
       this.toast('Full-resolution PNG downloaded');
     } catch (_error) {
-      this.toast('Could not download the image. Check that all images load, or try Open full size.');
+      this.toast('Could not download the PNG. Check that all images load, then try again.');
     } finally {
       clearTimeout(timer);
       staging.remove();
