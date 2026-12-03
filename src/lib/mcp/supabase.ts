@@ -6,7 +6,7 @@ type RuntimeGlobals = typeof globalThis & {
   process?: { env?: Record<string, string | undefined> };
 };
 
-function runtimeEnv(name: string): string | undefined {
+export function runtimeEnv(name: string): string | undefined {
   const runtime = globalThis as RuntimeGlobals;
   return runtime.Deno?.env?.get?.(name) ?? runtime.process?.env?.[name];
 }
@@ -19,13 +19,13 @@ function configuredEnv(names: readonly string[]): string | undefined {
   return undefined;
 }
 
-function supabaseProjectUrl(): string {
+export function supabaseProjectUrl(): string {
   const url = configuredEnv(["SUPABASE_URL", "VITE_SUPABASE_URL"]);
   if (!url) throw new Error("SUPABASE_URL (or VITE_SUPABASE_URL) is required");
   return url;
 }
 
-function supabasePublishableKey(): string {
+export function supabasePublishableKey(): string {
   const direct = configuredEnv(["SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"]);
   if (direct) return direct;
   const keyset = runtimeEnv("SUPABASE_PUBLISHABLE_KEYS");

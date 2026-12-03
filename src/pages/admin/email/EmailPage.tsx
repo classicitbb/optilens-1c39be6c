@@ -20,6 +20,7 @@ import { SpreadsheetPreview } from "@/components/files/SpreadsheetPreview";
 import PdfViewer from "@/components/pdf/PdfViewer";
 import { attachmentPreviewKind } from "@/features/admin/email/attachmentPreview";
 import { ImagePreviewDialog } from "@/components/account/ImagePreviewDialog";
+import { takeStudioMailDraft } from "@/features/admin/email/brandedMailDraft";
 import { ComposeDialog } from "@/features/admin/email/ComposeDialog";
 import { useLaunchNew } from "@/hooks/useLaunchNew";
 import { CrmContactPanel } from "@/features/admin/email/CrmContactPanel";
@@ -86,6 +87,12 @@ const MailView = () => {
   const [imagesShownFor, setImagesShownFor] = useState<number | null>(null);
   const [draft, setDraft] = useState<ComposeDraft | null>(null);
   const [draftKey, setDraftKey] = useState(0);
+  useEffect(() => {
+    const pending = takeStudioMailDraft();
+    if (!pending) return;
+    setDraft({ ...EMPTY_DRAFT, subject: pending.subject, branded: pending.draft });
+    setDraftKey((key) => key + 1);
+  }, []);
   const [preview, setPreview] = useState<AttachmentPreview | null>(null);
   const previewRequest = useRef(0);
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(() => new Set());
@@ -282,7 +289,7 @@ const MailView = () => {
   };
 
   if (!bridgeUrl || status.isError) {
-    return <NotConnected reason={status.error instanceof Error ? status.error.message : null} />;
+    return <><NotConnected reason={status.error instanceof Error ? status.error.message : null} /><ComposeDialog key={draftKey} draft={draft} accounts={[]} onClose={() => setDraft(null)} onManageSignatures={setManaging} /></>;
   }
 
   const activeFolder = folderList.find((f) => f.folder_id === folderId);

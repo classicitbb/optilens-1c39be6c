@@ -110,7 +110,7 @@
   <div class="ds-workspace-body" style="flex:1;min-height:0;display:flex">
 
     <!-- ====== LEFT: CONTROLS ====== -->
-    <div class="cv-scroll ds-sidebar" style="{{ sidebarStyle }}">
+    <div id="ds-editor-controls" class="cv-scroll ds-sidebar" style="{{ sidebarStyle }}">
 
       <!-- ---------- MY FILES ---------- -->
       <sc-if value="{{ isFiles }}" hint-placeholder-val="{{ false }}">
@@ -412,6 +412,17 @@
           </div>
         </div>
 
+          <sc-if value="{{ isWhatsAppStatus }}">
+            <fieldset style="border:1px solid #d9d7cf;border-radius:9px;margin:0 0 16px;padding:12px;color:#0B1E35">
+              <legend style="font-weight:700;padding:0 4px">WhatsApp Status sizing</legend>
+              <sc-for list="{{ smStatusControls }}" as="size">
+                <label style="display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px;margin-bottom:8px">
+                  <span>{{ size.label }}</span><span>{{ size.display }}</span>
+                  <input type="range" min="{{ size.min }}" max="{{ size.max }}" value="{{ size.value }}" onChange="{{ size.onChange }}" style="width:100%;grid-column:1/-1">
+                </label>
+              </sc-for>
+            </fieldset>
+          </sc-if>
         <div>
           <div style="font:700 11px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#1A8A9C;margin-bottom:7px">Headline</div>
           <textarea class="cv-in" value="{{ smHeadlineV }}" onChange="{{ smHeadlineOn }}" rows="3" style="width:100%;padding:9px 11px;border:1px solid #d9d7cf;border-radius:8px;font:700 14px/1.45 'Plus Jakarta Sans',sans-serif;color:#0B1E35;background:#fff;outline:none;resize:vertical"></textarea>
@@ -851,10 +862,19 @@
     </div>
 
     <div
-      onMouseDown="{{ startSidebarDrag }}"
-      onTouchStart="{{ startSidebarDrag }}"
+      class="ds-sidebar-resizer"
+      data-ds-sidebar-resizer="true"
+      sc-camel-on-pointer-down="{{ startSidebarDrag }}"
+      onKeyDown="{{ resizeSidebarWithKeyboard }}"
       title="Resize editor controls"
-      tabindex="0"
+      role="separator"
+      aria-label="Resize editor controls"
+      aria-orientation="vertical"
+      aria-controls="ds-editor-controls"
+      aria-valuemin="{{ minSidebarWidth }}"
+      aria-valuemax="{{ maxSidebarWidth }}"
+      aria-valuenow="{{ sidebarWidth }}"
+      sc-camel-tab-index="0"
       style="{{ sidebarResizerStyle }}"
     ></div>
 
@@ -891,6 +911,7 @@
           </sc-if>
           <sc-if value="{{ isEmail }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ composeNewEmail }}" title="Start a blank email" style="min-height:38px;padding:10px 15px;border:1.5px solid #0B1E35;border-radius:9px;background:#fff;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">Compose</button>
+            <button onClick="{{ openOpticAdminMailDraft }}" title="Open an unsent editable copy in Mail" style="min-height:38px;padding:10px 15px;border:1.5px solid #0B1E35;border-radius:9px;background:#fff;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">Open as Mail draft</button>
             <button onClick="{{ openEmailSend }}" style="min-height:38px;padding:10px 18px;border:1.5px solid #0B1E35;border-radius:9px;background:#fff;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">Send Email</button>
             <div style="position:relative">
               <button onClick="{{ toggleDl }}" style="min-height:38px;padding:10px 18px;border:0;border-radius:9px;background:#C89130;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px -6px rgba(200,145,48,.6)">Download <svg class="ds-toolbar-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -925,6 +946,7 @@
             <button onClick="{{ shareActiveFile }}" title="Share" aria-label="Share" style="height:38px;width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1.5px solid #d9d7cf;border-radius:9px;background:#fff;color:#0B1E35;cursor:pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>
             <button onClick="{{ deleteActiveFile }}" title="Delete" aria-label="Delete" style="height:38px;width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1.5px solid #e4c8c8;border-radius:9px;background:#fff;color:#a23b3b;cursor:pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
           </sc-if>
+          <sc-if value="{{ showStatusPng }}"><button type="button" onClick="{{ downloadStatusPng }}" disabled="{{ statusPngDownloading }}" style="min-height:38px;padding:10px 15px;border:1px solid #1A8A9C;border-radius:9px;background:#fff;color:#0B1E35;font-weight:700;cursor:pointer">{{ statusPngLabel }}</button></sc-if>
           <sc-if value="{{ showCopyNow }}" hint-placeholder-val="{{ true }}"><button onClick="{{ copyNow }}" style="min-height:38px;padding:10px 20px;border:0;border-radius:9px;background:#C89130;color:#0B1E35;font:700 13px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 6px 18px -6px rgba(200,145,48,.6)">{{ copyLabel }}</button></sc-if>
         </div>
       </div></sc-if>

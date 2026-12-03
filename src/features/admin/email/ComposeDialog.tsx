@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Paperclip, Send, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, Paperclip, Send, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { fileToAttachment, type EmailAccount, type OutgoingAttachment } from "@/
 import { useSendEmail, useSignatures } from "./useEmail";
 import { EmailEditor } from "./EmailEditor";
 import { buildOutgoingEmail, textToHtml } from "./emailHtml";
+import { brandedMailEml, buildBrandedMail, newBrandedMailDraft, safeButtonUrl } from "./brandedMailDraft";
 import { SignaturePreview } from "./SignaturePreview";
 import { RecipientInput } from "./RecipientInput";
 import { invalidRecipients } from "./recipients";
@@ -37,10 +38,13 @@ export function ComposeDialog({
   const send = useSendEmail();
   // The page remounts this dialog (key) for every new draft.
   const [form, setForm] = useState<ComposeDraft>(draft ?? EMPTY_DRAFT);
-  const [initialBody] = useState(() => textToHtml(draft?.text ?? ""));
+  const [initialBody] = useState(() => draft?.branded?.bodyHtml ?? textToHtml(draft?.text ?? ""));
+  const [branded, setBranded] = useState(draft?.branded);
+  const [reviewed, setReviewed] = useState<{ key: string; html: string; text: string } | null>(null);
   const [bodyHtml, setBodyHtml] = useState(initialBody);
   const [showQuoted, setShowQuoted] = useState(Boolean(draft?.quotedHtml));
   const fileInput = useRef<HTMLInputElement>(null);
+  const sendStarted = useRef(false);
   const from = accounts.find((account) => account.code === form.account) ?? accounts[0];
   const canSend = Boolean(from?.canSend);
 
@@ -56,11 +60,33 @@ export function ComposeDialog({
   const tooLarge = totalBytes > MAX_BYTES;
   const invalid = [...invalidRecipients(form.to), ...invalidRecipients(form.cc)];
 
+  const linkMissing = Boolean(branded?.buttonLabel.trim() && !safeButtonUrl(branded.buttonUrl));
+  const reviewKey = branded ? JSON.stringify([from?.code, form.to, form.cc, form.subject, branded.heading,
+    branded.buttonLabel, branded.buttonUrl, bodyHtml, form.attachments.map(({ name, size, lastModified, type }) => [name, size, lastModified, type])]) : "";
+  const review = reviewed?.key === reviewKey ? reviewed : null;
+
+  const reviewMessage = () => {
+    if (!branded || linkMissing || !form.subject.trim()) return;
+    setReviewed({ key: reviewKey, ...buildBrandedMail({ ...branded, bodyHtml }) });
+  };
+  const downloadDraft = () => {
+    if (!review) return;
+    const href = URL.createObjectURL(new Blob([brandedMailEml(form.subject, review)], { type: "message/rfc822" }));
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = "classic-visions-draft.eml";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1_500);
+  };
+
   const handleSend = async () => {
-    if (send.isPending || !from || !canSend || invalid.length || !form.to.trim()) return;
+    if (sendStarted.current || send.isPending || !from || !canSend || invalid.length || tooLarge || !form.to.trim() || (branded && !review)) return;
+    sendStarted.current = true;
     try {
       const attachments: OutgoingAttachment[] = await Promise.all(form.attachments.map(fileToAttachment));
-      const body = buildOutgoingEmail({ bodyHtml, signatureHtml: signature?.body_html, quoted: form.quoted, quotedHtml: form.quotedHtml });
+      const body = branded && review ? review : buildOutgoingEmail({ bodyHtml, signatureHtml: signature?.body_html, quoted: form.quoted, quotedHtml: form.quotedHtml });
       const result = await send.mutateAsync({
         account: from.code,
         to: form.to,
@@ -76,6 +102,8 @@ export function ComposeDialog({
       onSent?.({ subject: form.subject, text: body.text, to: form.to });
     } catch (error) {
       toast({ title: "Not sent", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
+    } finally {
+      sendStarted.current = false;
     }
   };
 
@@ -87,7 +115,7 @@ export function ComposeDialog({
         onEscapeKeyDown={(event) => { if ((event.target as HTMLElement | null)?.getAttribute?.("aria-expanded") === "true") event.preventDefault(); }}
       >
         <DialogHeader>
-          <DialogTitle>{form.replyToMessageId ? "Reply" : "New mail"}</DialogTitle>
+          <DialogTitle>{branded ? "Branded email draft" : form.replyToMessageId ? "Reply" : "New mail"}</DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-2 text-sm">
           <div className="flex items-center gap-2 text-xs text-[hsl(var(--admin-muted-fg))]">
@@ -108,9 +136,38 @@ export function ComposeDialog({
             <RecipientInput id="compose-cc" label="Cc" value={form.cc} onChange={(cc) => setForm((current) => ({ ...current, cc }))} />
           </div>
           <Input id="compose-subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Add a subject" />
+          {!branded && !form.replyToMessageId && !form.quoted && (
+            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setBranded(newBrandedMailDraft())}>
+              Use Classic Visions layout
+            </Button>
+          )}
+          {branded && (
+            <div className="grid gap-2 rounded border bg-muted/30 p-2">
+              <label className="grid gap-1 text-xs">Email heading
+                <Input value={branded.heading} onChange={(e) => setBranded({ ...branded, heading: e.target.value })} maxLength={160} />
+              </label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="grid gap-1 text-xs">Button label (optional)
+                  <Input value={branded.buttonLabel} onChange={(e) => setBranded({ ...branded, buttonLabel: e.target.value })} maxLength={80} />
+                </label>
+                <label className="grid gap-1 text-xs">Button link (HTTPS)
+                  <Input value={branded.buttonUrl} onChange={(e) => setBranded({ ...branded, buttonUrl: e.target.value })} inputMode="url" aria-invalid={linkMissing} />
+                </label>
+              </div>
+              {linkMissing && <p className="text-xs text-destructive">Enter a valid HTTPS link or clear the button label.</p>}
+            </div>
+          )}
           <EmailEditor initialHtml={initialBody} onChange={setBodyHtml} label="Message" placeholder="Write your message. Select text to format it." assist
-            footer={signature ? <SignaturePreview html={signature.body_html} variant="inline" /> : null} />
-          {signatures.length > 0 || from?.canManage ? (
+            footer={!branded && signature ? <SignaturePreview html={signature.body_html} variant="inline" /> : null} />
+          {branded && review && (
+            <section aria-label="Reviewed branded email">
+              <p className="mb-1 text-xs text-muted-foreground">Unsent preview. Remote images are hidden here. Outlook download omits recipients and attachments.</p>
+              <div className="h-72 overflow-hidden rounded border">
+                <EmailBody html={review.html} text={review.text} showImages={false} compact />
+              </div>
+            </section>
+          )}
+          {!branded && (signatures.length > 0 || from?.canManage) ? (
             <div className="grid gap-1.5">
               <div className="flex items-center gap-2 text-xs text-[hsl(var(--admin-muted-fg))]">
                 <span className="w-14 shrink-0">Signature</span>
@@ -161,7 +218,7 @@ export function ComposeDialog({
           {tooLarge && <p className="text-xs text-destructive">Attachments total {formatBytes(totalBytes)}. The limit is 20 MB.</p>}
           {!canSend && <p className="text-xs text-destructive">{from ? `${from.address} can't send yet: its outgoing (SMTP) server isn't set on the bridge.` : "Connect a mailbox to send email."}</p>}
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <input
               ref={fileInput}
@@ -178,11 +235,22 @@ export function ComposeDialog({
               <Paperclip className="mr-1 h-4 w-4" /> Attach file
             </Button>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={send.isPending}>Discard</Button>
-            <Button type="button" size="sm" onClick={handleSend} disabled={!canSend || tooLarge || invalid.length > 0 || send.isPending || !form.to.trim()}>
-              <Send className="mr-1 h-4 w-4" /> {send.isPending ? "Sending…" : "Send"}
-            </Button>
+            {branded && !review ? (
+              <Button type="button" size="sm" onClick={reviewMessage} disabled={linkMissing || !form.subject.trim()}>Review draft</Button>
+            ) : (
+              <>
+                {branded && (
+                  <Button type="button" variant="outline" size="sm" onClick={downloadDraft} disabled={send.isPending} title="Recipients and attachments are not included in the file">
+                    <Download className="mr-1 h-4 w-4" /> Outlook draft
+                  </Button>
+                )}
+                <Button type="button" size="sm" onClick={handleSend} disabled={!canSend || tooLarge || invalid.length > 0 || send.isPending || !form.to.trim()}>
+                  <Send className="mr-1 h-4 w-4" /> {send.isPending ? "Sending…" : "Send"}
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </DialogContent>

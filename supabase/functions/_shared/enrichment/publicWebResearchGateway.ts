@@ -11,7 +11,7 @@ export async function researchPublicWeb(query: string): Promise<{ sources: Publi
       if (event.type === "response.completed") final = event.response;
     }
   } catch (error) {
-    if (error instanceof GatewayError) throw new Error(`Public web search failed (${error.httpStatus ?? error.code}).`);
+    if (error instanceof GatewayError) throw new Error(`Public web search failed (${error.httpStatus ?? error.code}).`, { cause: error });
     throw error;
   }
   if (!final) throw new Error("Public search returned an incomplete or unexpected response.");
