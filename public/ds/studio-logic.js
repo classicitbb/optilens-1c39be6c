@@ -160,6 +160,7 @@
 
   componentWillUnmount() {
     super.componentWillUnmount?.();
+    this._sidebarDragCleanup?.();
     document.removeEventListener('pointerdown', this.dismissEmailContacts, true);
     document.removeEventListener('focusin', this.dismissEmailContacts, true);
     document.removeEventListener('keydown', this.emailContactsKey, true);
@@ -2288,33 +2289,64 @@
     this.setState({ currentFileId: '', currentFileKind: '', currentFileType: '', currentFileVersion: '', currentFileName: '', currentFileIsTemplate: false, currentFileAccess: 'owner', currentFileIsOwner: true, fileSaveState: 'DB save ready' }, this.persistSoon);
   };
 
-  clampSidebarWidth = (value) => {
-    const workspace = Math.max(640, window.innerWidth || 1188);
-    const max = Math.min(792, Math.max(320, workspace - 420));
-    return Math.max(320, Math.min(max, Math.round(Number(value) || 396)));
+  sidebarWidthBounds = (separator = document.querySelector('[data-ds-sidebar-resizer]')) => {
+    const workspace = separator?.parentElement?.clientWidth || window.innerWidth || 1188;
+    const available = Math.max(2, workspace - (separator?.offsetWidth || 12));
+    const min = Math.min(320, Math.floor(available * 0.5));
+    const preview = Math.min(420, Math.ceil(available * 0.4));
+    return { min, max: Math.max(min, Math.min(792, available - preview)) };
+  };
+  clampSidebarWidth = (value, separator) => {
+    const { min, max } = this.sidebarWidthBounds(separator);
+    return Math.max(min, Math.min(max, Math.round(Number(value) || 396)));
+  };
+  resizeSidebarWithKeyboard = (e) => {
+    const handle = e.currentTarget;
+    const { min, max } = this.sidebarWidthBounds(handle);
+    const start = handle.previousElementSibling?.getBoundingClientRect().width || this.state.sidebarWidth;
+    const step = e.shiftKey ? 48 : 16;
+    const target = e.key === 'Home' ? min : e.key === 'End' ? max
+      : e.key === 'ArrowLeft' ? start - step : e.key === 'ArrowRight' ? start + step : null;
+    if (target === null) return;
+    e.preventDefault();
+    this.setState({ sidebarWidth: this.clampSidebarWidth(target, handle) }, this.persistSoon);
   };
   startSidebarDrag = (e) => {
-    const touch = e.touches && e.touches[0];
-    const startX = touch ? touch.clientX : e.clientX;
-    const startW = this.state.sidebarWidth || 396;
+    if (e.button !== 0 || e.isPrimary === false) return;
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId;
+    const startX = e.clientX;
+    const startW = handle.previousElementSibling?.getBoundingClientRect().width || this.state.sidebarWidth || 396;
     e.preventDefault();
+    handle.focus({ preventScroll: true });
+    this._sidebarDragCleanup?.();
     this.setState({ sidebarDragging: true });
-    const move = (ev) => {
-      const mt = ev.touches && ev.touches[0];
-      const x = mt ? mt.clientX : ev.clientX;
-      this.setState({ sidebarWidth: this.clampSidebarWidth(startW + x - startX) }, this.persistSoon);
+    const move = (event) => {
+      if (event.pointerId !== pointerId) return;
+      this.setState({ sidebarWidth: this.clampSidebarWidth(startW + event.clientX - startX, handle) });
     };
-    const up = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
-      window.removeEventListener('touchmove', move);
-      window.removeEventListener('touchend', up);
+    const cleanup = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      window.removeEventListener('blur', finish);
+      handle.removeEventListener('lostpointercapture', finish);
+      if (handle.hasPointerCapture?.(pointerId)) handle.releasePointerCapture(pointerId);
+      this._sidebarDragCleanup = null;
+    };
+    const finish = (event) => {
+      if (event.pointerId != null && event.pointerId !== pointerId) return;
+      cleanup();
       this.setState({ sidebarDragging: false }, this.persistSoon);
     };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
-    window.addEventListener('touchmove', move, { passive: false });
-    window.addEventListener('touchend', up);
+    this._sidebarDragCleanup = cleanup;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+    window.addEventListener('blur', finish);
+    handle.addEventListener('lostpointercapture', finish);
+    // Pointer capture keeps the gesture attached even over the text editor's iframe.
+    try { handle.setPointerCapture?.(pointerId); } catch (error) { /* window listeners still cover the current document */ }
   };
 
   loadBillingFiles = async () => {
@@ -2829,6 +2861,7 @@
       };
     });
     const sidebarWidth = this.clampSidebarWidth(d.sidebarWidth || 396);
+    const { min: minSidebarWidth, max: maxSidebarWidth } = this.sidebarWidthBounds();
     return {
       tab,
       isFiles: tab === 'files', isEmail: tab === 'email', isLetter: tab === 'letter', isSig: tab === 'signature', isSocial: tab === 'social', isShiplabel: tab === 'shiplabel', isStatement: tab === 'statement', isBilling: tab === 'billing', showEmailInvoice: tab === 'billing' && d.billType === 'invoice', emailInvoice: this.emailInvoice,
@@ -2866,8 +2899,9 @@
       fileSaveDialogDescription: d.fileSaveDialogMode === 'template' ? 'Create a reusable email template in Saved templates.' : d.fileSaveDialogMode === 'save-as' ? 'Create a new copy with this name.' : d.fileSaveDialogMode === 'rename' ? 'Choose a new name for this saved file.' : 'Choose a name for this new file.',
       fileSaveDialogSubmitLabel: d.fileSaveDialogMode === 'template' ? 'Save template' : d.fileSaveDialogMode === 'save-as' ? 'Save copy' : d.fileSaveDialogMode === 'rename' ? 'Rename' : 'Save',
       closeFileSaveDialog: this.closeFileSaveDialog, setFileSaveDialogName: this.setFileSaveDialogName, submitFileSaveDialog: this.submitFileSaveDialog,
+      sidebarWidth, minSidebarWidth, maxSidebarWidth, resizeSidebarWithKeyboard: this.resizeSidebarWithKeyboard,
       sidebarStyle: `width:${sidebarWidth}px;flex:none;background:#fff;border-right:1px solid #e7e4db;overflow:auto`,
-      sidebarResizerStyle: `width:8px;flex:none;cursor:col-resize;background:${d.sidebarDragging ? '#1A8A9C' : '#e7e4db'};border-right:1px solid #d8d2c4;outline:none;transition:background .12s`,
+      sidebarResizerStyle: `width:12px;flex:none;cursor:col-resize;touch-action:none;user-select:none;background:${d.sidebarDragging ? '#1A8A9C' : '#e7e4db'};border-right:1px solid #d8d2c4;transition:background .12s`,
       startSidebarDrag: this.startSidebarDrag,
       showCopyNow: !['files', 'email', 'letter'].includes(tab),
       previewAreaStyle: tab === 'files' ? 'flex:1;min-height:0;overflow:hidden;padding:0' : 'flex:1;min-height:0;overflow:auto;padding:34px 28px',

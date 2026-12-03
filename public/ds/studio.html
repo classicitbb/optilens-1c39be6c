@@ -110,7 +110,7 @@
   <div class="ds-workspace-body" style="flex:1;min-height:0;display:flex">
 
     <!-- ====== LEFT: CONTROLS ====== -->
-    <div class="cv-scroll ds-sidebar" style="{{ sidebarStyle }}">
+    <div id="ds-editor-controls" class="cv-scroll ds-sidebar" style="{{ sidebarStyle }}">
 
       <!-- ---------- MY FILES ---------- -->
       <sc-if value="{{ isFiles }}" hint-placeholder-val="{{ false }}">
@@ -851,10 +851,19 @@
     </div>
 
     <div
-      onMouseDown="{{ startSidebarDrag }}"
-      onTouchStart="{{ startSidebarDrag }}"
+      class="ds-sidebar-resizer"
+      data-ds-sidebar-resizer="true"
+      sc-camel-on-pointer-down="{{ startSidebarDrag }}"
+      onKeyDown="{{ resizeSidebarWithKeyboard }}"
       title="Resize editor controls"
-      tabindex="0"
+      role="separator"
+      aria-label="Resize editor controls"
+      aria-orientation="vertical"
+      aria-controls="ds-editor-controls"
+      aria-valuemin="{{ minSidebarWidth }}"
+      aria-valuemax="{{ maxSidebarWidth }}"
+      aria-valuenow="{{ sidebarWidth }}"
+      sc-camel-tab-index="0"
       style="{{ sidebarResizerStyle }}"
     ></div>
 
