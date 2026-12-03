@@ -412,6 +412,17 @@
           </div>
         </div>
 
+          <sc-if value="{{ isWhatsAppStatus }}">
+            <fieldset style="border:1px solid #d9d7cf;border-radius:9px;margin:0 0 16px;padding:12px;color:#0B1E35">
+              <legend style="font-weight:700;padding:0 4px">WhatsApp Status sizing</legend>
+              <sc-for list="{{ smStatusControls }}" as="size">
+                <label style="display:grid;grid-template-columns:1fr auto;gap:4px;font-size:13px;margin-bottom:8px">
+                  <span>{{ size.label }}</span><span>{{ size.display }}</span>
+                  <input type="range" min="{{ size.min }}" max="{{ size.max }}" value="{{ size.value }}" onChange="{{ size.onChange }}" style="width:100%;grid-column:1/-1">
+                </label>
+              </sc-for>
+            </fieldset>
+          </sc-if>
         <div>
           <div style="font:700 11px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#1A8A9C;margin-bottom:7px">Headline</div>
           <textarea class="cv-in" value="{{ smHeadlineV }}" onChange="{{ smHeadlineOn }}" rows="3" style="width:100%;padding:9px 11px;border:1px solid #d9d7cf;border-radius:8px;font:700 14px/1.45 'Plus Jakarta Sans',sans-serif;color:#0B1E35;background:#fff;outline:none;resize:vertical"></textarea>
