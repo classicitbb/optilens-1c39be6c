@@ -68,6 +68,59 @@ function resolveTarget(rawPath: unknown): { path: string; table?: string } | { e
 // Tables the gateway may only read. Role assignments are never writable here.
 const READ_ONLY_TABLES = new Set(["user_roles"]);
 
+// Only the record fields the QBO OAuth gateway actually writes may pass through;
+// anything else in a write body is rejected rather than forwarded verbatim.
+const WRITABLE_FIELDS: Record<string, Record<string, Set<string>>> = {
+  qbo_oauth_transactions: {
+    POST: new Set(["id", "state_hash", "redirect_uri", "environment", "created_by", "expires_at"]),
+    PATCH: new Set([
+      "state_hash", "claimed_at", "claimed_by", "completed_at", "authorization_code_ciphertext",
+      "failure_code", "failure_message_sanitized", "callback_received_at", "realm_id_masked",
+    ]),
+  },
+  qbo_integration_state: {
+    POST: new Set([
+      "provider", "environment", "status", "created_by", "company_name", "realm_id_masked",
+      "connected_at", "updated_at", "last_error_message_sanitized",
+    ]),
+    PATCH: new Set([
+      "status", "company_name", "realm_id_masked", "connected_at", "updated_at", "last_refresh_at",
+      "last_error_code", "last_error_message_sanitized", "last_reconciliation_status", "last_reconciliation_at",
+    ]),
+  },
+  qbo_integration_commands: {
+    POST: new Set(["command", "environment", "requested_by"]),
+    PATCH: new Set(["status", "claimed_at", "completed_at", "result_sanitized", "error_message_sanitized"]),
+  },
+};
+
+const ENUM_FIELDS: Record<string, Record<string, Set<string>>> = {
+  qbo_integration_commands: {
+    status: new Set(["claimed", "completed", "error"]),
+  },
+  qbo_integration_state: {
+    status: new Set(["connection_pending", "connected", "disconnected", "error", "token_refresh_required"]),
+    last_reconciliation_status: new Set(["completed", "error"]),
+  },
+};
+
+/** Returns an error message when a write body carries fields the gateway does not write. */
+export function validateWriteBody(table: string, method: string, body: unknown): string | null {
+  if (method === "DELETE" || method === "GET") return null;
+  const allowed = WRITABLE_FIELDS[table]?.[method];
+  if (!allowed) return "This write is not allowed through the gateway.";
+  const rows = Array.isArray(body) ? body : [body];
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return "Request body must be a JSON object.";
+    for (const [key, value] of Object.entries(row as Record<string, unknown>)) {
+      if (!allowed.has(key)) return `Field "${key}" cannot be written through the gateway.`;
+      const values = ENUM_FIELDS[table]?.[key];
+      if (values && value !== null && !values.has(String(value))) return `Unsupported value for "${key}".`;
+    }
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -109,6 +162,15 @@ Deno.serve(async (req) => {
     return json({ error: "This table is read-only through the gateway." }, 403);
   }
 
+  let writeBody: unknown = payload.body;
+  if (typeof writeBody === "string") {
+    try { writeBody = JSON.parse(writeBody); } catch { return json({ error: "Request body must be JSON." }, 400); }
+  }
+  if (targetTable && method !== "GET" && writeBody !== undefined && writeBody !== null) {
+    const bodyError = validateWriteBody(targetTable, method, writeBody);
+    if (bodyError) return json({ error: bodyError }, 403);
+  }
+
   const headers = new Headers({
     apikey: serviceRoleKey,
     Authorization: `Bearer ${serviceRoleKey}`,
@@ -130,11 +192,7 @@ Deno.serve(async (req) => {
     upstream = await fetch(`${supabaseUrl}${target.path}`, {
       method,
       headers,
-      body: hasBody
-        ? typeof payload.body === "string"
-          ? payload.body
-          : JSON.stringify(payload.body)
-        : undefined,
+      body: hasBody ? JSON.stringify(writeBody) : undefined,
     });
   } catch (fetchError) {
     console.error("qbo-gateway upstream request failed", fetchError);

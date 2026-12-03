@@ -91,6 +91,14 @@ async function findContactId(admin: SupabaseClient, remoteNumber: string | null,
   return matches.length === 1 ? matches[0].id : null;
 }
 
+/** Recording objects live only at YYYY/MM/<sanitized filename>. */
+export function isRecordingPath(path: string, name: string): boolean {
+  const match = /^(\d{4})\/(\d{2})\/([^/]+)$/.exec(path);
+  if (!match) return false;
+  const month = Number(match[2]);
+  return match[3] === name && month >= 1 && month <= 12;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
 
@@ -179,6 +187,8 @@ Deno.serve(async (req) => {
   if (body?.action === "upload-url") {
     const name = safeName(String(body.filename ?? ""));
     if (!name) return json(400, { error: "filename is required." });
+    // Only call audio is accepted; the bucket itself caps type and size.
+    if (!/\.(wav|mp3)$/i.test(name)) return json(400, { error: "Only .wav or .mp3 recordings can be uploaded." });
 
     const { data: existing } = await admin.from("call_recordings").select("id").eq("source_filename", name).maybeSingle();
     if (existing) return json(200, { exists: true });
@@ -194,7 +204,8 @@ Deno.serve(async (req) => {
     const name = safeName(String(body.filename ?? ""));
     const path = typeof body.path === "string" ? body.path : "";
     const recordedAt = new Date(body.recordedAt);
-    if (!name || !path.endsWith(`/${name}`) || Number.isNaN(recordedAt.getTime())) {
+    // The path must be exactly one upload-url would have issued: YYYY/MM/<name>.
+    if (!name || !isRecordingPath(path, name) || Number.isNaN(recordedAt.getTime())) {
       return json(400, { error: "filename, path and recordedAt are required." });
     }
 
