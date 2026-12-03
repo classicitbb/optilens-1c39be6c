@@ -1,0 +1,7 @@
+# CRM Undo Merge hardening
+
+The existing `public.crm_unmerge_contacts(uuid)` RPC remains the CRM entry point. It now checks the staff edit role without elevated privileges. The worker is in `crm_unmerge_internal`, checks the same role itself, and has no effective anonymous or public execution privileges. Do **not** add that schema to the Data API's exposed list. Only `USAGE` and execute on that one worker are needed by the existing authenticated bridge; neither grants write access to the audit log.
+
+Before rollout, verify the Lovable Cloud project and check that `crm_unmerge_internal` is not an exposed API schema. Apply `drizzle/migrations/0012_move_crm_unmerge_behind_invoker.sql` in a single transaction to the verified database, through the team's usual migration procedure. Verify on a staging or disposable fixture using both a CRM editor and a non-editor before rerunning the production security scan. Do not undo an actual customer merge for a test.
+
+Post-deploy read-only checks: the public RPC has `prosecdef = false`; the private worker has `prosecdef = true`; `anon` has no execution privilege on either; `authenticated` has no write privileges on `public.contact_merge_log` or CREATE privilege on the private schema. Verify that Data API discovery includes the public RPC but does not include the private worker. If a rollback is necessary, prefer temporarily disabling Undo Merge over re-exposing the privileged implementation to browser clients.
