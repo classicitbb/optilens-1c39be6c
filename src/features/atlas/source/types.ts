@@ -55,6 +55,13 @@ export interface AtlasSection {
   parentId?: string | null;
 }
 
+export interface AtlasSectionMovePreview {
+  sections: number;
+  pages: number;
+  publishedPublicPages: number;
+  activeShareLinks: number;
+}
+
 export interface AtlasVersion {
   id: string;
   pageId: string;
@@ -175,6 +182,8 @@ export interface AtlasSource {
   readonly id: string;
   listPages(): Promise<AtlasListing>;
   listSections(): Promise<AtlasSection[]>;
+  /** Read-only impact review; does not change permission or placement. */
+  previewSectionToPersonal?(sectionId: string): Promise<AtlasSectionMovePreview>;
   /** Creates a section; with `parentId`, a subsection inside that section. */
   createSection(title: string, parentId?: string | null): Promise<void>;
   /** Re-parents and reorders sections (drag and drop). Pages are untouched. */

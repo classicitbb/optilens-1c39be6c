@@ -33,6 +33,7 @@ export interface PageTreeProps {
   onAddSubsection?: (sectionId: string, title: string) => void;
   /** Moves a subsection back out to the top level. */
   onUnnestSection?: (sectionId: string) => void;
+  onPreviewSectionMove?: (sectionId: string) => void;
   /** Pages and sections both drag; a section id is `heading:<id>`. */
   onMove: (dragId: string, targetId: string, position: DropPosition) => void;
   canEdit: boolean;
@@ -112,6 +113,7 @@ const TreeRow = (props: RowProps) => {
     onDeleteSection,
     onAddSubsection,
     onUnnestSection,
+    onPreviewSectionMove,
     onMove,
     canEdit,
     onOpenSection,
@@ -297,6 +299,11 @@ const TreeRow = (props: RowProps) => {
                   {onUnnestSection && node.parentId ? (
                     <DropdownMenuItem onSelect={() => onUnnestSection(node.id)}>
                       <CornerLeftUp className="mr-2 h-3.5 w-3.5" /> Move to top level
+                    </DropdownMenuItem>
+                  ) : null}
+                  {onPreviewSectionMove ? (
+                    <DropdownMenuItem onSelect={() => onPreviewSectionMove(node.id)}>
+                      <CornerUpRight className="mr-2 h-3.5 w-3.5" /> Preview move to private space
                     </DropdownMenuItem>
                   ) : null}
                   <DropdownMenuSeparator />
