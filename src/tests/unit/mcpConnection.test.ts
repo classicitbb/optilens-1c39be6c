@@ -26,7 +26,7 @@ describe("Classic Visions MCP connection contract", () => {
   it("registers all operational tools and the contact organization review once", () => {
     const names = definition.tools.map((tool) => tool.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toHaveLength(28);
-    expect(names).toEqual(expect.arrayContaining(["whoami", "review_crm_organization", "admin_list_resources", "admin_write_record"]));
+    expect(names).toHaveLength(30);
+    expect(names).toEqual(expect.arrayContaining(["whoami", "review_crm_organization", "admin_list_resources", "admin_write_record", "list_opticadmin_mailboxes", "search_opticadmin_mail"]));
   });
 });
