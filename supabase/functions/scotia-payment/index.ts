@@ -38,6 +38,7 @@ import {
 } from "../_shared/scotia/ipgConnect.ts";
 // Config resolution (StoreID/SharedSecret lookup) is shared with scotia-return
 // so both functions resolve credentials identically. See _shared/scotia/config.ts.
+import { recordPreparedTransaction } from "../_shared/scotia/prepared.ts";
 import { customerLinkOrigin, getScotiaConfig as getConfig, supabaseAdmin, type ScotiaConfig } from "../_shared/scotia/config.ts";
 import {
   classifyProbeHtml,
@@ -507,6 +508,8 @@ Deno.serve(async (req) => {
     }
 
     const hashExtended = await computeExtendedHash(formParams, cfg.sharedSecret);
+    // Bind oid ↔ signed txndatetime/amount; the gateway's response hash omits oid.
+    if (formParams.oid) await recordPreparedTransaction(supabaseAdmin, formParams);
 
     // Persist a minimal reconciliation event; signed form parameters and
     // gateway payloads must never be retained by this application.

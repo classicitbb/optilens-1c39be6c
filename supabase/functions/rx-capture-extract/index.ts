@@ -62,6 +62,12 @@ Deno.serve(async (req) => {
   const { data: isStaff } = await db.rpc("has_edit_role", { _user_id: userId });
   if (!isStaff) {
     if (job.created_by !== userId) return json(req, 403, { error: "Not your capture" });
+    // A customer's own uploads live under rx-captures/<their user id>/; the job's
+    // path is editable by them, so never let it point at anyone else's file.
+    const path = String(job.storage_path ?? "");
+    if (!path.startsWith(`${userId}/`) || path.split("/").some((seg: string) => seg === ".." || seg === "")) {
+      return json(req, 403, { error: "Not your capture" });
+    }
     const { data: formOn } = await db.rpc("can_access_customer_portal_feature", { p_user_id: userId, p_feature_key: "rx-order" });
     const { data: accountOk } = await db.rpc("can_access_portal_account", { p_customer_id: job.account_id, p_user_id: userId });
     if (!formOn || !accountOk) return json(req, 403, { error: "Reading from a photo is not enabled for your account." });

@@ -488,14 +488,34 @@ const AtlasWorkspace = ({ space, articleSlug }: AtlasWorkspaceProps) => {
 
   /** Every page of this space as Markdown and canonical JSON in one zip, so content can always leave Atlas. */
   const exportSpace = () => {
-    const files = buildSpaceExport(space.label, spacePages, sections);
+    // Password-protected pages still locked in this tab (and pages nested under
+    // them) stay out of the export, matching what the reader can see.
+    const byId = new Map(spacePages.map((page) => [page.id, page]));
+    const underLock = (page: (typeof spacePages)[number]) => {
+      const seen = new Set<string>();
+      let current: (typeof spacePages)[number] | undefined = page;
+      while (current && !seen.has(current.id)) {
+        if (lockedIds.has(current.id)) return true;
+        seen.add(current.id);
+        current = current.parentId ? byId.get(current.parentId) : undefined;
+      }
+      return false;
+    };
+    const exportable = spacePages.filter((page) => !underLock(page));
+    const skipped = spacePages.length - exportable.length;
+    const files = buildSpaceExport(space.label, exportable, sections);
     const url = URL.createObjectURL(new Blob([zipFiles(files) as BlobPart], { type: "application/zip" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `${space.id}-export.zip`;
     link.click();
     URL.revokeObjectURL(url);
-    toast({ title: "Export ready", description: `${spacePages.length} pages` });
+    toast({
+      title: "Export ready",
+      description: skipped > 0
+        ? `${exportable.length} pages · ${skipped} locked page${skipped === 1 ? "" : "s"} left out — unlock to include`
+        : `${exportable.length} pages`,
+    });
   };
 
   const sharePage = async () => {

@@ -14,10 +14,19 @@ export function wildcardMatch(text: string, pattern: string): boolean {
   if (!pattern.includes("%")) {
     return text.includes(pattern);
   }
-  // Convert the pattern into a regex: split on %, escape each segment, join with .*
-  const segments = pattern.split("%").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const regex = new RegExp(segments.join(".*"), "i");
-  return regex.test(text);
+  // Match segments in order with a greedy left-to-right scan. No regex, so a
+  // query full of `%` can never trigger catastrophic backtracking.
+  const haystack = text.toLowerCase();
+  const segments = pattern.toLowerCase().split("%");
+  // Unanchored, like the regex it replaces.
+  let pos = 0;
+  for (const segment of segments) {
+    if (!segment) continue;
+    const found = haystack.indexOf(segment, pos);
+    if (found === -1) return false;
+    pos = found + segment.length;
+  }
+  return true;
 }
 
 /**

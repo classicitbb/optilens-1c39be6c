@@ -100,7 +100,7 @@ function postJson(body: Record<string, string>): Request {
 }
 
 function makeDeps(admin: NotifyAdmin, sharedSecret = SHARED_SECRET): NotifyDeps {
-  return { getConfig: stubConfig(sharedSecret), admin };
+  return { getConfig: stubConfig(sharedSecret), admin, isPrepared: async () => true };
 }
 
 // ─── HMAC validation ─────────────────────────────────────────────────────────
@@ -283,4 +283,13 @@ Deno.test("scotia-notify: POST without oid returns missing_oid", async () => {
   const json = await res.json();
   assertEquals(json.reason, "missing_oid");
   assertEquals(rpcCalls.length, 0);
+});
+
+Deno.test("scotia-notify: refuses a signed response whose oid was not signed with it", async () => {
+  const { admin, rpcCalls } = stubAdmin();
+  const handler = makeHandler({ ...makeDeps(admin), isPrepared: async () => false });
+  const res = await handler(postJson(await signedResponse()));
+  const body = await res.json();
+  if (body.settled !== false || body.reason !== "unbound_oid") throw new Error(`unexpected ${JSON.stringify(body)}`);
+  if (rpcCalls.length !== 0) throw new Error("must not settle");
 });

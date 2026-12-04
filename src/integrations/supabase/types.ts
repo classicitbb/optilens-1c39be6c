@@ -14525,6 +14525,31 @@ export type Database = {
         }
         Relationships: []
       }
+      scotia_prepared_transactions: {
+        Row: {
+          chargetotal: number
+          created_at: string
+          id: string
+          oid: string
+          txndatetime: string
+        }
+        ComputedFields: never
+        Insert: {
+          chargetotal: number
+          created_at?: string
+          id?: string
+          oid: string
+          txndatetime: string
+        }
+        Update: {
+          chargetotal?: number
+          created_at?: string
+          id?: string
+          oid?: string
+          txndatetime?: string
+        }
+        Relationships: []
+      }
       security_alerts: {
         Row: {
           acknowledged_at: string | null
@@ -18090,7 +18115,10 @@ export type Database = {
         Args: { p_column: string; p_table: string }
         Returns: boolean
       }
-      crm_unmerge_contacts: { Args: { p_log_id: string }; Returns: Json }
+      crm_unmerge_contacts: {
+        Args: { p_actor_user_id: string; p_log_id: string }
+        Returns: Json
+      }
       delete_ai_agent_settings: {
         Args: { p_actor_user_id?: string; p_provider: string }
         Returns: undefined
@@ -18860,6 +18888,10 @@ export type Database = {
       portal_assigned_pricelist_updated_at: {
         Args: { p_customer_id?: number }
         Returns: string
+      }
+      portal_contact_is_unclaimed: {
+        Args: { p_contact_id: string }
+        Returns: boolean
       }
       portal_customer_stock_prices: {
         Args: { p_customer_id: number }

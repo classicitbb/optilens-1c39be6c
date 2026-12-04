@@ -82,8 +82,11 @@ export const useUnmerge = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (logId: string) => {
-      const { data, error } = await (supabase as any).rpc("crm_unmerge_contacts", { p_log_id: logId });
-      if (error) throw error;
+      const { data, error } = await supabase.functions.invoke("crm-unmerge-contacts", { body: { logId } });
+      if (error) {
+        const detail = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(detail?.error ?? error.message);
+      }
       return data as { restored: number; not_restored: number };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["crm-data-health"] }),

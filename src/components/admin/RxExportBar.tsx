@@ -18,6 +18,7 @@ import autoTable from "jspdf-autotable";
 import { compareCategoryOrder, compareMaterialOrder } from "@/lib/sortOrder";
 import { useRxPricingStructure } from "@/hooks/useRxPricingStructure";
 import { buildMatrixSectionLabel, parseMatrixRowKey } from "@/features/admin/rx-pricing/structure";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 interface Props {
   version: PricelistVersion;
@@ -304,9 +305,9 @@ const RxExportBar = ({ version, showUSD, fxRate, catalogType = "rx" }: Props) =>
       }
     }
 
-    const headerBlock = `${buildLogoHtml(logoUrl)}<h1>${companyName}</h1><p class="tagline">${tagline}</p><p class="contact">Phone: ${phone} &nbsp;|&nbsp; ${website}</p><h2>${versionTitle}</h2>`;
+    const headerBlock = `${buildLogoHtml(logoUrl)}<h1>${companyName}</h1><p class="tagline">${tagline}</p><p class="contact">Phone: ${phone} &nbsp;|&nbsp; ${website}</p><h2>${escapeHtml(versionTitle)}</h2>`;
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${version.name}</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(version.name)}</title>
 <style>body{font-family:sans-serif;font-size:12px;margin:40px}h1{color:#1e4db7;margin-bottom:2px}h2{color:#444;font-size:11px;font-weight:normal;margin-bottom:2px}.tagline{font-size:11px;color:#444;margin:2px 0}.contact{font-size:10px;color:#666;margin:2px 0 8px}h3{color:#1e4db7;font-size:12px;font-weight:bold}table{border-collapse:collapse;width:100%;margin-bottom:12px}th,td{border:1px solid #ccc;padding:4px 10px}th{background:#1e4db7;color:#fff;text-align:left}tr:nth-child(even){background:#f5f7fb}footer{font-size:10px;color:#888;margin-top:24px;text-align:center}</style></head><body>
 ${headerBlock}
 ${sectionsHtml}
@@ -565,9 +566,9 @@ ${lensName}` : price;
       }
     }
 
-    const headerBlock = `${buildLogoHtml(logoUrl)}<h1>${companyName}</h1><p class="tagline">${tagline}</p><p class="contact">Phone: ${phone} &nbsp;|&nbsp; ${website}</p><h2>${versionTitle}</h2>`;
+    const headerBlock = `${buildLogoHtml(logoUrl)}<h1>${companyName}</h1><p class="tagline">${tagline}</p><p class="contact">Phone: ${phone} &nbsp;|&nbsp; ${website}</p><h2>${escapeHtml(versionTitle)}</h2>`;
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${version.name}</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(version.name)}</title>
 <style>
   body{font-family:sans-serif;font-size:12px;margin:40px}
   h1{color:#1e4db7;margin-bottom:2px} h2{color:#444;font-size:11px;font-weight:normal;margin-bottom:2px}

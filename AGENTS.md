@@ -79,3 +79,5 @@ Read in order.
 
 - CRM public web research calls the Lovable AI Gateway via `npm:@lovable.dev/ai-gateway` (`_shared/enrichment/publicWebResearchGateway.ts`); no OPENAI_API_KEY env fallback. Why: one managed key and billing.
 - WhatsApp: staff send from the one shared company number via `whatsapp-send` (connector gateway); every attempt is logged in `whatsapp_messages` (written only by the function). Inbound replies are not received. Why: connector supports one business number, outbound-only here.
+- Scotia: every signed gateway form is recorded in `scotia_prepared_transactions` (oid, txndatetime, amount) via `_shared/scotia/prepared.ts`; scotia-return/notify settle only on a match. Why: the response hash does not cover oid.
+- Contact undo-merge runs only via the `crm-unmerge-contacts` edge function (staff check, service-role RPC). Why: the RPC replays merge-log SQL with definer rights.

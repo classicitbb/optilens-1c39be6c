@@ -763,8 +763,10 @@
   };
 
   // ---------- sanitize / theme ----------
+  // Parse in an inert document so markup event handlers never run while cleaning.
+  inertDiv = () => { const doc = document.implementation && document.implementation.createHTMLDocument ? document.implementation.createHTMLDocument('') : document; return doc.createElement('div'); };
   sanitize = (html) => {
-    const d = document.createElement('div'); d.innerHTML = html || '';
+    const d = this.inertDiv(); d.innerHTML = html || '';
     d.querySelectorAll('script,style,meta,link,svg,iframe,table,thead,tbody,tr,td,th,figure,figcaption,header,footer,nav').forEach(n => n.remove());
     const ren = (sel, tag) => d.querySelectorAll(sel).forEach(n => { const e = document.createElement(tag); while (n.firstChild) e.appendChild(n.firstChild); n.replaceWith(e); });
     ren('b,strong', 'strong'); ren('i,em', 'em'); ren('h1', 'h2'); ren('h4,h5,h6', 'h3'); ren('div,section,article,p', 'p');
@@ -783,7 +785,7 @@
       if (['left', 'center', 'right', 'justify'].includes(align)) n.dataset.textAlign = align;
     });
     d.querySelectorAll('*').forEach(n => { [...n.attributes].forEach(a => {
-      const keepLink = n.tagName === 'A' && a.name === 'href';
+      const keepLink = n.tagName === 'A' && a.name === 'href' && /^(https?:|mailto:|tel:|#|\/)/i.test(String(a.value || '').trim());
       const keepImg = n.tagName === 'IMG' && ['src', 'alt', 'data-img-width', 'data-img-radius', 'data-img-shadow', 'data-img-align'].includes(a.name);
       const keepTextAlign = ['P', 'H2', 'H3', 'LI', 'BLOCKQUOTE'].includes(n.tagName) && a.name === 'data-text-align';
       if (!keepLink && !keepImg && !keepTextAlign) n.removeAttribute(a.name);
@@ -862,7 +864,8 @@
       BLOCKQUOTE: "margin:0 0 16px;padding:4px 0 4px 18px;border-left:3px solid #C89130;color:#5b6b7c;font-style:italic",
       HR: "border:0;border-top:1px solid #e7e4db;margin:22px 0"
     };
-    const d = document.createElement('div'); d.innerHTML = html || '';
+    // Saved files are shared between staff, so stored markup is re-sanitized before it is styled and rendered.
+    const d = this.inertDiv(); d.innerHTML = this.sanitize(html || '');
     d.querySelectorAll('*').forEach(n => { const s = n.tagName === 'IMG' ? this.imgStyle(n) : map[n.tagName]; if (s) n.setAttribute('style', s + this.textAlignStyle(n)); });
     return d.innerHTML;
   };

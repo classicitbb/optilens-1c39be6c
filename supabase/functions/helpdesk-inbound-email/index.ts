@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
   console.log(`${TAG} ── Incoming request ──`);
   console.log(`${TAG} Content-Type: ${contentType}`);
   console.log(`${TAG} isFormData: ${isFormData}`);
-  console.log(`${TAG} URL path: ${url.pathname}${url.search}`);
+  console.log(`${TAG} URL path: ${url.pathname}`);
   console.log(`${TAG} Has x-inbound-secret header: ${!!req.headers.get("x-inbound-secret")}`);
   console.log(`${TAG} Has Authorization header: ${!!req.headers.get("authorization")}`);
   console.log(`${TAG} Has ?token query param: ${url.searchParams.has("token")}`);
@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
   // ── Validate required fields ──
   const { from, subject, body_text, body_html, message_id } = email;
   if (!from || !subject) {
-    console.warn(`${TAG} Missing fields — from="${from}", subject="${subject}"`);
+    console.warn(`${TAG} Missing fields — from=${!!from}, subject=${!!subject}`);
     return jsonResponse({ error: "Missing required fields: from, subject" }, 400);
   }
 
@@ -266,10 +266,10 @@ Deno.serve(async (req) => {
           payload: { message_id: msg.id, source_channel: "email", from_address: sender.email },
         });
 
-        console.log(`${TAG} ✅ Threaded reply from ${sender.email} onto ${existingTicket.ticket_number}`);
+        console.log(`${TAG} ✅ Threaded reply onto ${existingTicket.ticket_number}`);
         return jsonResponse({ ok: true, threaded: true, ticketId: existingTicket.id, ticketNumber: existingTicket.ticket_number });
       }
-      console.warn(`${TAG} Sender ${sender.email} is not on ${existingTicket.ticket_number}; creating a new ticket`);
+      console.warn(`${TAG} Sender is not on ${existingTicket.ticket_number}; creating a new ticket`);
     }
   }
   const ticketNumber = generateTicketNumber();
