@@ -252,7 +252,7 @@ const HelpdeskTicketsPage = () => {
                       >
                         <TableCell className="font-mono text-xs">{ticket.ticket_number}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{ticket.ticket_type?.name ?? "—"}</TableCell>
-                        <TableCell className="font-medium">{ticket.title}</TableCell>
+                        <TableCell className="font-medium">{ticket.title}{isAlerting && ticket.lab_escalated_at && <Badge variant="destructive" className="ml-2">Needs attention</Badge>}</TableCell>
                         <TableCell className="hidden md:table-cell text-xs">{ticket.partner_contact?.name ?? "—"}</TableCell>
                         <TableCell className="hidden md:table-cell">{ticket.team?.name ?? "—"}</TableCell>
                         <TableCell>

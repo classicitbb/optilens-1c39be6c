@@ -58,8 +58,9 @@ export const useOperatorAttentionAlerts = () => {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("helpdesk_tickets")
-        .select("id,ticket_number,title,stage_id,deadline,closed_at,stage:helpdesk_ticket_stages(name,is_closed)")
+        .select("id,ticket_number,title,stage_id,deadline,lab_escalated_at,closed_at,stage:helpdesk_ticket_stages(name,is_closed)")
         .is("closed_at", null)
+        .order("lab_escalated_at", { ascending: false, nullsFirst: false })
         .limit(200);
       if (error) throw error;
       return (data ?? []) as AttentionTicket[];

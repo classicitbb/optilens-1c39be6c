@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { getSmtpConfig, isAutoNotificationsDisabled, sendViaSMTP } from '../_shared/email/smtp.ts'
+import { processLabEscalations } from './labEscalations.ts'
 import { accountOpenTicketsEmail } from '../_shared/email/helpdeskTemplates.ts'
 
 /**
@@ -32,6 +33,15 @@ Deno.serve(async (req) => {
   if (!smtpConfig) return json({ error: 'SMTP not configured; queue left pending' }, 503)
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  // Leave the existing account-notification drain working if the lab migration
+  // is not yet installed or the lab path encounters a configuration problem.
+  let lab: Awaited<ReturnType<typeof processLabEscalations>> | { unavailable: true }
+  try {
+    lab = await processLabEscalations(db)
+  } catch {
+    lab = { unavailable: true }
+    console.warn('Lab escalation worker unavailable')
+  }
   const results = { sent: 0, skipped: 0, failed: 0 }
 
   const { data: rows, error } = await db
@@ -87,5 +97,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ ok: true, ...results })
+  return json({ ok: true, ...results, lab })
 })

@@ -15,6 +15,7 @@ interface AlertableTicket {
   stage_id: string | null;
   stage?: { is_closed: boolean } | null;
   deadline?: string | null;
+  lab_escalated_at?: string | null;
   closed_at?: string | null;
 }
 
@@ -36,10 +37,11 @@ export const useHelpdeskTicketAlerts = (tickets: AlertableTicket[]) => {
     const ids = new Set<string>();
     tickets.forEach((t) => {
       // Unstaged tickets keep flashing until the workflow reaches a closed stage.
-      const isUnstagedAlert = !t.stage_id && !t.stage?.is_closed && !t.closed_at;
+      if (t.stage?.is_closed || t.closed_at) return;
+      const isUnstagedAlert = !t.stage_id;
       // Overdue tickets flash regardless of stage/response, until closed.
       const isOverdueAlert = !!t.deadline && !t.closed_at && new Date(t.deadline).getTime() <= now;
-      if (isUnstagedAlert || isOverdueAlert) ids.add(t.id);
+      if (isUnstagedAlert || isOverdueAlert || t.lab_escalated_at) ids.add(t.id);
     });
     return ids;
   }, [tickets, now]);
