@@ -33,7 +33,7 @@ CREATE FUNCTION public.helpdesk_lab_escalation_recipients(p_team_id uuid)
 RETURNS TABLE(user_id uuid, email text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
-  SELECT u.id, lower(btrim(u.email))
+  SELECT DISTINCT u.id, lower(btrim(u.email))
   FROM public.helpdesk_lab_escalation_config c
   JOIN public.helpdesk_teams t ON t.id = c.team_id AND t.is_active AND t.visibility = 'internal'
   JOIN public.helpdesk_team_members m ON m.team_id = c.team_id AND m.user_id = ANY(c.recipient_user_ids)
