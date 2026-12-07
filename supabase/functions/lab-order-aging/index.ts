@@ -39,12 +39,18 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const teamId = Deno.env.get("LAB_ORDER_AGING_TEAM_ID")?.trim() ?? "";
+  const mappedTeamId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(teamId) ? teamId : null;
   const { data, error } = await db.rpc("lab_order_aging_create_tickets", {
-    p_orders: body.orders, p_apply: !body.dry_run,
+    p_orders: body.orders, p_team_id: mappedTeamId, p_apply: !body.dry_run,
   });
   if (error) {
     console.error("lab-order-aging RPC failed", error.code);
     return response({ error: "Unable to process aged orders" }, 500);
+  }
+  if (typeof data?.team_ready !== "boolean") return response({ error: "Invalid receiver acknowledgement" }, 500);
+  if (!body.dry_run && !data.team_ready) {
+    return response({ error: "The configured internal Lab team is missing, inactive, public or in another tenant" }, 409);
   }
   return response({ ok: true, dry_run: body.dry_run, counts: data });
 });

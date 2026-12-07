@@ -13,7 +13,7 @@ runInNewContext(stripTypeScriptTypes(source.replace(/^import .*;$/gm, ""), { mod
   createClient: () => ({
     rpc: (...args) => {
       calls.push(args);
-      return { data: { created: args[1].p_apply ? 1 : 0, warning: 0 }, error: null };
+      return { data: { team_ready: !!args[1].p_team_id, created: args[1].p_apply && args[1].p_team_id ? 1 : 0, warning: 0 }, error: null };
     },
   }),
   Deno: { serve: (f) => { handler = f; }, env: { get: (name) => config.get(name) } },
@@ -30,8 +30,16 @@ assert.equal((await invoke({ dry_run: false, orders: [order] })).status, 409);
 assert.equal(calls.length, 0);
 assert.equal((await invoke({ dry_run: true, orders: [order] })).status, 200);
 assert.equal(calls.at(-1)[1].p_apply, false);
+assert.equal(calls.at(-1)[1].p_team_id, null);
+assert.equal((await (await invoke({ dry_run: true, orders: [order] })).json()).counts.team_ready, false);
 config.set("LAB_ORDER_AGING_APPLY", "true");
+config.set("LAB_ORDER_AGING_TEAM_ID", "not-an-id");
+assert.equal((await invoke({ dry_run: false, orders: [order] })).status, 409);
+const lab = "00000000-0000-4000-8000-000000000001";
+config.set("LAB_ORDER_AGING_TEAM_ID", lab);
+assert.equal((await (await invoke({ dry_run: true, orders: [order] })).json()).counts.team_ready, true);
 assert.equal((await invoke({ dry_run: false, orders: [order] })).status, 200);
 assert.equal(calls.at(-1)[0], "lab_order_aging_create_tickets");
 assert.equal(calls.at(-1)[1].p_apply, true);
+assert.equal(calls.at(-1)[1].p_team_id, lab);
 console.log("Aging receiver denies unauthorized, overbroad, and disabled writes; validated preview and enabled apply.");
