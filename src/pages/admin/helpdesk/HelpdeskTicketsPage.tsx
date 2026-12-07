@@ -242,7 +242,7 @@ const HelpdeskTicketsPage = () => {
                     return (
                       <TableRow
                         key={ticket.id}
-                        className={cn("cursor-pointer hover:bg-muted/40", isAlerting && "animate-unstaged-row-flash")}
+                        className={cn("cursor-pointer hover:bg-muted/40", isAlerting && "motion-safe:animate-unstaged-row-flash")}
                         onClick={(e) => {
                           if ((e.target as HTMLElement).closest('[data-no-row-click]')) return;
                           markTicketOpened(ticket.id);

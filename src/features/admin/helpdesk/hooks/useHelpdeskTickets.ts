@@ -75,6 +75,8 @@ export const useHelpdeskTickets = (filters?: HelpdeskTicketFilters) => {
 
   return useQuery({
     queryKey: helpdeskTicketQueryKeys.list(normalized),
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       let query = (supabase as any)
         .from("helpdesk_tickets")
