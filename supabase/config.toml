@@ -180,3 +180,6 @@ verify_jwt = false
 
 [functions.crm-unmerge-contacts]
   verify_jwt = false
+
+[functions.lab-order-aging]
+verify_jwt = false
