@@ -6327,6 +6327,84 @@ export type Database = {
           },
         ]
       }
+      helpdesk_lab_escalation_config: {
+        Row: {
+          enabled: boolean
+          recipient_emails: string[]
+          recipient_user_ids: string[]
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          recipient_emails: string[]
+          recipient_user_ids: string[]
+          team_id: string
+        }
+        Update: {
+          enabled?: boolean
+          recipient_emails?: string[]
+          recipient_user_ids?: string[]
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "helpdesk_lab_escalation_config_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "helpdesk_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      helpdesk_lab_escalation_mail: {
+        Row: {
+          attempts: number
+          claimed_by: string | null
+          created_at: string
+          id: string
+          next_attempt_at: string
+          recipient_email: string
+          recipient_user_id: string
+          state: string
+          team_id: string
+          ticket_ids: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_by?: string | null
+          created_at?: string
+          id?: string
+          next_attempt_at?: string
+          recipient_email: string
+          recipient_user_id: string
+          state?: string
+          team_id: string
+          ticket_ids: string[]
+        }
+        Update: {
+          attempts?: number
+          claimed_by?: string | null
+          created_at?: string
+          id?: string
+          next_attempt_at?: string
+          recipient_email?: string
+          recipient_user_id?: string
+          state?: string
+          team_id?: string
+          ticket_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "helpdesk_lab_escalation_mail_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "helpdesk_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       helpdesk_notification_queue: {
         Row: {
           account_contact_id: string
@@ -7002,6 +7080,7 @@ export type Database = {
           description: string
           first_response_at: string | null
           id: string
+          lab_escalated_at: string | null
           opened_at: string | null
           owner_user_id: string | null
           partner_contact_id: string | null
@@ -7033,6 +7112,7 @@ export type Database = {
           description?: string
           first_response_at?: string | null
           id?: string
+          lab_escalated_at?: string | null
           opened_at?: string | null
           owner_user_id?: string | null
           partner_contact_id?: string | null
@@ -7063,6 +7143,7 @@ export type Database = {
           description?: string
           first_response_at?: string | null
           id?: string
+          lab_escalated_at?: string | null
           opened_at?: string | null
           owner_user_id?: string | null
           partner_contact_id?: string | null
@@ -18004,6 +18085,14 @@ export type Database = {
         Args: { p_payment_id: string }
         Returns: undefined
       }
+      claim_helpdesk_lab_escalation_mail: {
+        Args: { p_lease: string }
+        Returns: {
+          attempts: number
+          id: string
+          recipient_email: string
+        }[]
+      }
       claim_live_data_gateway_request: {
         Args: { p_agent_key_id: string }
         Returns: {
@@ -18575,6 +18664,13 @@ export type Database = {
         Args: { p_account_contact_id: string; p_email: string; p_name: string }
         Returns: undefined
       }
+      helpdesk_lab_escalation_recipients: {
+        Args: { p_team_id: string }
+        Returns: {
+          email: string
+          user_id: string
+        }[]
+      }
       helpdesk_ticket_recipients: {
         Args: { p_ticket_id: string }
         Returns: {
@@ -18988,6 +19084,10 @@ export type Database = {
       queue_account_payment_receipt: {
         Args: { p_kind: string; p_payment_id: string }
         Returns: undefined
+      }
+      queue_helpdesk_lab_escalations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       recommend_lenses: { Args: { p_input: Json }; Returns: Json }
       record_ai_agent_test: {
