@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { useOpenTicket } from "@/features/admin/helpdesk/components/HelpdeskTicketDialog";
 import CreateHelpdeskTicketDialog from "@/features/admin/helpdesk/components/CreateHelpdeskTicketDialog";
 import HelpdeskOverviewPage from "@/pages/admin/helpdesk/HelpdeskOverviewPage";
+import HoldReviewPilot from "@/features/admin/helpdesk/components/HoldReviewPilot";
 
 
 interface TeamOption { id: string; name: string; }
@@ -168,6 +169,7 @@ const HelpdeskTicketsPage = () => {
               {onlyOpen ? "Showing Open" : "Showing All"}
             </Button>
           </>}
+          {canEditTickets && import.meta.env.DEV && <HoldReviewPilot />}
           {canEditTickets && (
             <Button size="sm" className="h-8 text-xs gap-1.5" onClick={() => setCreateDialogOpen(true)}>
               <Plus className="h-3.5 w-3.5" />
