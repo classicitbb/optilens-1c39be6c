@@ -37,6 +37,7 @@ import {
   computeExtendedHash,
 } from "../_shared/scotia/ipgConnect.ts";
 import { getScotiaConfig, supabaseAdmin } from "../_shared/scotia/config.ts";
+import { recordPreparedTransaction } from "../_shared/scotia/prepared.ts";
 
 const corsPolicy = createCorsPolicy({
   allowHeaders: "authorization, x-client-info, apikey, content-type",
@@ -226,6 +227,8 @@ async function signForm(
   formParams.transactionNotificationURL =
     `${Deno.env.get("SUPABASE_URL")}/functions/v1/scotia-notify`;
   formParams.hashExtended = await computeExtendedHash(formParams, cfg.sharedSecret);
+  // Bind oid ↔ signed txndatetime/amount; the gateway's response hash omits oid.
+  await recordPreparedTransaction(supabaseAdmin, formParams);
 
   return { gatewayUrl: GATEWAY_URLS[cfg.env], formParams };
 }

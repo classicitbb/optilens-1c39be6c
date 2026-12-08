@@ -1,0 +1,14 @@
+# Waiting Orders and Assignments: Hold review pilot
+
+Open Helpdesk → Tickets → Hold review pilot in a development build with Helpdesk edit permission. The control is not shipped in production builds. All visible rows are fictional: nothing reaches Innovations, the ticket database, email, portal, or AI provider. Mark sample reviewed is transient. Staff note suggestions are deterministic, by category, and never claim a root cause was proven.
+
+- Match by site + stable Innovations order ID + hold episode, not status text or tray number. An episode needs a source-backed start/release transition before production.
+- A blocking assignment and the corresponding waiting row coalesce. A shipped/cancelled status overrides a conflicting active row and suppresses customer copy; staff review and archive the assignment with a reason, preserving history. Routine or unclassified assignments remain internal.
+- Customer draft is a separately built string from verified order reference plus an owner-selected Barbados follow-up time. Staff evidence stays outside the draft input. Customer notification, order changes, closure writes, and reminder sending are absent from this pilot.
+
+## Before enabling live review
+
+1. Reconcile same-time samples against Innovations Job Manager. OptiLens Local's staff-scoped GET /api/production-status/orders?metric=wip&segment=waiting uses a status label heuristic that previously missed four Job Manager Waiting Orders. Its assignments drill GET /api/production-status/orders?metric=assignments&type=all filters shipped rows out and omits permanent assignment IDs and block flags, so cannot drive this workflow as-is.
+2. Use the documented Innovations API GET /api/v2/assignments or per-order GET /api/v2/orders/{id}/assignments. The model includes stable ID, order ID, assignment type, blocking type, blockProduction, blockShipping, and disposed/dateDisposed. Confirm running API semantics and fetch verified terminal order status from the read-only source. Waiting-hold provenance needs source reconciliation; current job-floor reads dbo.HoldConditionLinks but counts alone are not an episode or diagnosis. No production credentials or patient notes belong in a browser.
+3. Expose a narrow read-only snapshot from the existing authenticated office gateway; if needed, add a private Innovations sync entity for approved staff-only data. Do not read old diagnostic rows through a customer ticket join. Verify customer's linked account separately; for unresolved evidence and mismatches, fail closed for notices.
+4. Before creating tickets, add an atomic uniqueness barrier for active episodes and separate staff-only diagnostic storage. Use authenticated staff authorization for internal notes, no portal/API/export visibility, a review-before-send gate, and immutable delivery outcomes before turning on sends. Add separate auditable reminder/closure review with no bulk deletion or implicit external notices.

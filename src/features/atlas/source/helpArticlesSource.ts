@@ -221,6 +221,16 @@ export const createHelpArticlesSource = ({ canViewContext, isKnownContext }: Hel
       return ((data ?? []) as Row[]).map((row) => ({ id: row.id, slug: row.slug, title: row.title, sortOrder: row.sort_order ?? 0, parentId: row.parent_id ?? null }));
     },
 
+    async previewSectionToPersonal(sectionId) {
+      const { data, error } = await (supabase as any).rpc("atlas_preview_section_to_personal", { p_section_id: sectionId });
+      if (error) throw error;
+      const counts = [data?.sections, data?.pages, data?.published_public_pages, data?.active_share_links];
+      if (!counts.every((count) => Number.isSafeInteger(count) && count >= 0) || counts[0] < 1) {
+        throw new Error("The server did not return a valid move preview.");
+      }
+      return { sections: counts[0], pages: counts[1], publishedPublicPages: counts[2], activeShareLinks: counts[3] };
+    },
+
     async createSection(title: string, parentId: string | null = null) {
       const trimmed = title.trim();
       const slug = trimmed

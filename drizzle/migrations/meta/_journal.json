@@ -92,6 +92,20 @@
       "when": 1796316073060,
       "tag": "0012_move_crm_unmerge_behind_invoker",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796417645681,
+      "tag": "0013_security_fixes_dec_2026",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796417689733,
+      "tag": "0014_portal_identity_no_email_claim",
+      "breakpoints": true
     }
   ]
 }

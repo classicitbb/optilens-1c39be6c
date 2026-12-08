@@ -26,7 +26,7 @@ export default function InnovationsPriceReference({ versionId, lensId, draftPair
     queryKey: ["innovations-rx-price-reference", versionId, lensId],
     queryFn: async ({ signal }) => {
       if (versionId == null || lensId == null) return null;
-      const { data, error } = await supabase.rpc("get_innovations_rx_price_reference", {
+      const { data, error } = await (supabase.rpc as any)("get_innovations_rx_price_reference", {
         p_pricelist_version_id: versionId,
         p_lens_id: lensId,
       }).abortSignal(signal).maybeSingle();

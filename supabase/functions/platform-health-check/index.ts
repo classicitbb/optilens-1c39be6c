@@ -171,7 +171,8 @@ Deno.serve(async (req) => {
       source,
       checked: checks.length,
       failed: failures.length,
-      checks,
+      // Per-check details stay in edge_function_health (staff-only); callers
+      // of this unauthenticated endpoint only learn the pass/fail counts.
       recorded: !recordError,
       recordError: recordError ? "record failed" : null,
     }),

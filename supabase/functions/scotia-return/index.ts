@@ -23,6 +23,7 @@
 // flag — never renders JSON to the buyer's browser.
 // ============================================================
 
+import { matchesPreparedTransaction } from "../_shared/scotia/prepared.ts";
 import { classifyScotiaResponse } from "../_shared/scotia/ipgConnect.ts";
 import { getScotiaConfig, siteOrigin, supabaseAdmin } from "../_shared/scotia/config.ts";
 import { queuePaidOrderFulfillmentEmail } from "../_shared/email/paid-order-fulfillment.ts";
@@ -146,6 +147,23 @@ Deno.serve(async (req) => {
         env: cfg.env,
         failRc: result.failRc,
         failReason: "Response hash did not validate",
+        amount: result.chargetotal ? Number(result.chargetotal) : null,
+        currency: result.currency,
+      });
+      return redirect(req, returnPath, { scotia: "error" });
+    }
+
+    // The response hash does not cover oid, so the signed txndatetime and
+    // amount must match what was recorded when this oid's form was signed.
+    if (!await matchesPreparedTransaction(supabaseAdmin, oid, response.txndatetime, result.chargetotal)) {
+      console.error("scotia-return: response does not match the payment it names", { oid });
+      await logScotiaEvent(supabaseAdmin, {
+        kind: "return",
+        outcome: "hash_invalid",
+        oid,
+        storeId: cfg.storeId,
+        env: cfg.env,
+        failReason: "Signed response does not belong to this payment",
         amount: result.chargetotal ? Number(result.chargetotal) : null,
         currency: result.currency,
       });

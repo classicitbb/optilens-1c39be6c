@@ -29,6 +29,7 @@ import WorkspaceSidebar from "./components/WorkspaceSidebar";
 import WorkspaceRightPanel, { parsePanelTab, type PanelTab } from "./components/WorkspaceRightPanel";
 import { PageIdentity, PageTopBar, type Crumb } from "./components/PageHeader";
 import CommandPalette, { type PaletteAction } from "./components/CommandPalette";
+import SectionMovePreviewDialog from "./components/SectionMovePreviewDialog";
 import MoveToDialog, { type MoveTarget } from "./components/MoveToDialog";
 import AssignmentsPanel from "./components/AssignmentsPanel";
 import PageBody from "./components/PageBody";
@@ -98,6 +99,18 @@ const AtlasWorkspace = ({ space, articleSlug }: AtlasWorkspaceProps) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [moveTargetId, setMoveTargetId] = useState<string | null>(null);
+  const [previewSectionId, setPreviewSectionId] = useState<string | null>(null);
+  const previewSection = sections.find((section) => section.id === previewSectionId);
+  const sectionMovePreview = useQuery({
+    queryKey: ["atlas-section-move-preview", user?.id, previewSectionId],
+    queryFn: () => {
+      if (!data.source.previewSectionToPersonal || !previewSectionId) throw new Error("Move preview is not available.");
+      return data.source.previewSectionToPersonal(previewSectionId);
+    },
+    enabled: Boolean(user && isAdmin && previewSection && data.source.previewSectionToPersonal),
+    gcTime: 0,
+    retry: false,
+  });
 
   const panelTab = parsePanelTab(searchParams.get("panel"));
   const showAssignments = searchParams.get("view") === "assignments" && space.layout === "tree";
@@ -475,14 +488,34 @@ const AtlasWorkspace = ({ space, articleSlug }: AtlasWorkspaceProps) => {
 
   /** Every page of this space as Markdown and canonical JSON in one zip, so content can always leave Atlas. */
   const exportSpace = () => {
-    const files = buildSpaceExport(space.label, spacePages, sections);
+    // Password-protected pages still locked in this tab (and pages nested under
+    // them) stay out of the export, matching what the reader can see.
+    const byId = new Map(spacePages.map((page) => [page.id, page]));
+    const underLock = (page: (typeof spacePages)[number]) => {
+      const seen = new Set<string>();
+      let current: (typeof spacePages)[number] | undefined = page;
+      while (current && !seen.has(current.id)) {
+        if (lockedIds.has(current.id)) return true;
+        seen.add(current.id);
+        current = current.parentId ? byId.get(current.parentId) : undefined;
+      }
+      return false;
+    };
+    const exportable = spacePages.filter((page) => !underLock(page));
+    const skipped = spacePages.length - exportable.length;
+    const files = buildSpaceExport(space.label, exportable, sections);
     const url = URL.createObjectURL(new Blob([zipFiles(files) as BlobPart], { type: "application/zip" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `${space.id}-export.zip`;
     link.click();
     URL.revokeObjectURL(url);
-    toast({ title: "Export ready", description: `${spacePages.length} pages` });
+    toast({
+      title: "Export ready",
+      description: skipped > 0
+        ? `${exportable.length} pages · ${skipped} locked page${skipped === 1 ? "" : "s"} left out — unlock to include`
+        : `${exportable.length} pages`,
+    });
   };
 
   const sharePage = async () => {
@@ -688,6 +721,8 @@ const AtlasWorkspace = ({ space, articleSlug }: AtlasWorkspaceProps) => {
               onDeleteSection: (id) => void deleteSection(id),
               onAddSubsection: canCreate ? (id, title) => void handleCreateSection(title, sectionIdOf(id)) : undefined,
               onUnnestSection: unnestSection,
+              onPreviewSectionMove: isAdmin && space.scope.storeSpace === "wiki" && data.source.previewSectionToPersonal
+                ? (id) => setPreviewSectionId(sectionIdOf(id)) : undefined,
               onDuplicate: (id) => void duplicatePage(id),
               onMoveTo: setMoveTargetId,
               onArchive: (id) => void archivePage(id),
@@ -923,6 +958,13 @@ const AtlasWorkspace = ({ space, articleSlug }: AtlasWorkspaceProps) => {
       <ImportDryRunDialog open={importOpen} onOpenChange={setImportOpen} existingSlugs={allPages.map((page) => page.slug)} />
       {selectedPage && (isAdmin || selectedPage.spaceId === "personal") ? <PageSharingDialog key={`${user?.id}:${selectedPage.id}`} page={selectedPage} source={data.source} open={sharingOpen} onOpenChange={setSharingOpen} /> : null}
 
+      <SectionMovePreviewDialog
+        title={previewSection?.title ?? ""}
+        open={Boolean(previewSection && isAdmin)}
+        loading={sectionMovePreview.isFetching}
+        preview={sectionMovePreview.data}
+        onClose={() => setPreviewSectionId(null)}
+      />
       <MoveToDialog
         open={Boolean(moveTargetId)}
         pageTitle={moveTargetPage?.title || "page"}

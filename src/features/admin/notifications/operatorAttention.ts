@@ -6,6 +6,7 @@ export interface AttentionTicket {
   stage_id: string | null;
   stage?: { name: string; is_closed: boolean } | null;
   deadline: string | null;
+  lab_escalated_at?: string | null;
   closed_at: string | null;
 }
 
@@ -29,7 +30,7 @@ export const isTicketAttentionRequired = (ticket: AttentionTicket, now = Date.no
 
   const isUnstaged = ticket.stage_id === null;
   const isOverdue = Boolean(ticket.deadline && new Date(ticket.deadline).getTime() <= now);
-  return isUnstaged || isOverdue;
+  return isUnstaged || isOverdue || Boolean(ticket.lab_escalated_at);
 };
 
 export const isTaskAttentionRequired = (task: AttentionTask, now = Date.now()) => {

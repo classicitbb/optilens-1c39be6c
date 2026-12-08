@@ -23,6 +23,7 @@
 import { classifyScotiaResponse } from "../_shared/scotia/ipgConnect.ts";
 import { getScotiaConfig, supabaseAdmin, type ScotiaConfig } from "../_shared/scotia/config.ts";
 import { logScotiaEvent } from "../_shared/scotia/events.ts";
+import { matchesPreparedTransaction } from "../_shared/scotia/prepared.ts";
 
 import { queuePaidOrderFulfillmentEmail } from "../_shared/email/paid-order-fulfillment.ts";
 import { sendStatementPaymentReceipt } from "../_shared/email/statement-payment-receipt.ts";
@@ -51,6 +52,8 @@ export interface NotifyAdmin {
 export interface NotifyDeps {
   getConfig: () => Promise<ScotiaConfig>;
   admin: NotifyAdmin;
+  /** Signed txndatetime + amount must match what was recorded for this oid. */
+  isPrepared?: (oid: string, txndatetime: string | undefined, chargetotal: string | null | undefined) => Promise<boolean>;
 }
 
 /** Handler factory — accepts injected deps so tests can stub config + DB. */
@@ -108,6 +111,24 @@ export function makeHandler(deps: NotifyDeps): (req: Request) => Promise<Respons
           currency: result.currency,
         });
         return ok({ received: true, settled: false, reason: "bad_hash" });
+      }
+
+      // The response hash does not cover oid; bind it to the recorded form.
+      const isPrepared = deps.isPrepared ??
+        ((o, t, c) => matchesPreparedTransaction(supabaseAdmin, o, t, c));
+      if (!await isPrepared(oid, response.txndatetime, result.chargetotal)) {
+        console.error("scotia-notify: response does not match the payment it names", { oid });
+        await logScotiaEvent(supabaseAdmin, {
+          kind: "notify",
+          outcome: "hash_invalid",
+          oid,
+          storeId: cfg.storeId,
+          env: cfg.env,
+          failReason: "Signed response does not belong to this payment",
+          amount: result.chargetotal ? Number(result.chargetotal) : null,
+          currency: result.currency,
+        });
+        return ok({ received: true, settled: false, reason: "unbound_oid" });
       }
 
       // Keep only scalar reconciliation fields; never retain callback payloads.

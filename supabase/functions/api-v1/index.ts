@@ -276,6 +276,10 @@ Deno.serve(async (req: Request) => {
       const [col, dir] = order.split(".");
       const ascending = (dir || "desc") === "asc";
       const orderCol = col || "created_at";
+      // Sorting by a hidden cost column would leak its relative values.
+      if ((cfg.costFields ?? []).includes(orderCol) || /cost/i.test(orderCol)) {
+        return json({ error: "Sorting by this field is not allowed." }, 400);
+      }
       const runList = (oc: string) => {
         let q = supabase.from(cfg.table).select("*", { count: "exact" });
         for (const fcol of cfg.filterable ?? []) {

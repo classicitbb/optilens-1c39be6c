@@ -17,6 +17,15 @@ describe("operator attention state", () => {
     expect(isTicketAttentionRequired({ ...ticket, deadline: "2026-07-29T17:00:00.000Z" }, NOW)).toBe(false);
   });
 
+  it("brings a staged lab ticket back to attention without changing its deadline", () => {
+    const ticket = { id: "lab", ticket_number: "TCK-2", title: "Lab work", stage_id: "active", deadline: null, closed_at: null };
+    expect(isTicketAttentionRequired(ticket, NOW)).toBe(false);
+    const escalated = { ...ticket, lab_escalated_at: "2026-07-29T12:00:00.000Z" };
+    expect(isTicketAttentionRequired(escalated, NOW)).toBe(true);
+    expect(isTicketAttentionRequired({ ...escalated, closed_at: "2026-07-29T13:00:00.000Z" }, NOW)).toBe(false);
+    expect(isTicketAttentionRequired({ ...escalated, stage: { name: "Resolved", is_closed: true } }, NOW)).toBe(false);
+  });
+
   it("alerts due open tasks and clears completed tasks", () => {
     expect(isTaskAttentionRequired({ id: "a1", activity_type: "Follow up", due_at: "2026-07-29T15:00:00.000Z", status: "open" }, NOW)).toBe(true);
     expect(isTaskAttentionRequired({ id: "a1", activity_type: "Follow up", due_at: "2026-07-29T15:00:00.000Z", status: "completed" }, NOW)).toBe(false);

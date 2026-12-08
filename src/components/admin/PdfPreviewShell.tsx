@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, ReactNode } from "react";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff, Printer, ZoomIn, ZoomOut, Maximize, RotateCcw } from "lucide-react";
@@ -144,7 +145,7 @@ const PdfPreviewShell = ({
     const documentStyles = getActiveDocumentStylesMarkup();
 
     printWindow.document
-      .write(`<!DOCTYPE html><html><head><title>${title}</title>
+      .write(`<!DOCTYPE html><html><head><title>${escapeHtml(title)}</title>
       ${documentStyles}
       <style>${buildPrintStyles(printSettings)}</style>
     </head><body>
