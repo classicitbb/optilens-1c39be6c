@@ -13,6 +13,7 @@ export interface HelpdeskTicket {
   partner_contact_id: string | null;
   ticket_type_id: string | null;
   deadline: string | null;
+  lab_escalated_at?: string | null;
   opened_at: string | null;
   assigned_at: string | null;
   first_response_at: string | null;
@@ -74,11 +75,13 @@ export const useHelpdeskTickets = (filters?: HelpdeskTicketFilters) => {
 
   return useQuery({
     queryKey: helpdeskTicketQueryKeys.list(normalized),
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       let query = (supabase as any)
         .from("helpdesk_tickets")
         .select(
-          "id,ticket_number,title,description,priority,team_id,stage_id,owner_user_id,partner_contact_id,ticket_type_id,deadline,opened_at,assigned_at,first_response_at,closed_at,source_channel,created_at,updated_at,stage:helpdesk_ticket_stages(id,name,is_closed,is_folded,sequence),team:helpdesk_teams(id,name),ticket_type:helpdesk_ticket_types(id,name),partner_contact:contacts!helpdesk_tickets_partner_contact_id_fkey(id,name,email)"
+          "id,ticket_number,title,description,priority,team_id,stage_id,owner_user_id,partner_contact_id,ticket_type_id,deadline,lab_escalated_at,opened_at,assigned_at,first_response_at,closed_at,source_channel,created_at,updated_at,stage:helpdesk_ticket_stages(id,name,is_closed,is_folded,sequence),team:helpdesk_teams(id,name),ticket_type:helpdesk_ticket_types(id,name),partner_contact:contacts!helpdesk_tickets_partner_contact_id_fkey(id,name,email)"
         )
         .order("created_at", { ascending: false })
         .limit(normalized.limit ?? 200);

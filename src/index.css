@@ -522,6 +522,13 @@
   animation: unstaged-row-flash 1.2s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-unstaged-row-flash {
+    animation: none;
+    background-color: hsl(var(--destructive) / 0.1);
+  }
+}
+
 @keyframes operator-attention-flash {
   0%, 100% { background-color: rgb(69 10 10); box-shadow: 0 0 0 3px rgb(239 68 68), 0 0 22px 5px rgb(239 68 68 / 0.7); }
   50% { background-color: rgb(127 29 29); box-shadow: 0 0 0 3px rgb(250 204 21), 0 0 22px 5px rgb(250 204 21 / 0.65); }
