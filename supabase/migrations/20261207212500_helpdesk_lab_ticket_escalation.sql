@@ -133,4 +133,3 @@ REVOKE ALL ON FUNCTION public.queue_helpdesk_lab_escalations() FROM PUBLIC, anon
 REVOKE ALL ON FUNCTION public.claim_helpdesk_lab_escalation_mail(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.queue_helpdesk_lab_escalations() TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_helpdesk_lab_escalation_mail(uuid) TO service_role;
-
