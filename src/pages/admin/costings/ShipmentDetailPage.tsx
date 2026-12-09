@@ -841,7 +841,7 @@ const ShipmentDetailPage = () => {
         >
           <ShipmentEvidencePanel
             shipmentId={id ?? null}
-            readOnly={isLocked}
+            readOnly={!editable}
             expanded={documentReviewExpanded}
             onExpandedChange={setDocumentReviewExpanded}
             targets={[

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   signedUrl: "https://files.example.test/document.pdf",
   signedError: null as { message: string } | null,
   deletedLinkIds: [] as string[],
+  documentDeletes: [] as Array<{ shipment_id?: string; id?: string }>,
+  deleteResult: "ok" as "ok" | "denied" | "missing",
   storageRemove: vi.fn(),
 }));
 
@@ -20,15 +22,28 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (table: string) => {
       let deleting = false;
+      const filter: { shipment_id?: string; id?: string } = {};
       const chain: Record<string, any> = {};
       for (const method of ["select", "order", "in", "limit"]) chain[method] = vi.fn(() => chain);
       chain.delete = vi.fn(() => { deleting = true; return chain; });
       chain.eq = vi.fn((column: string, value: string) => {
-        if (deleting && column === "id") {
+        if (column === "shipment_id" || column === "id") filter[column] = value;
+        if (deleting && table === "shipment_evidence_links" && column === "id") {
           mocks.deletedLinkIds.push(value);
           mocks.links = mocks.links.filter((link) => link.id !== value);
         }
         return chain;
+      });
+      chain.maybeSingle = vi.fn(async () => {
+        if (!deleting || table !== "shipment_documents") throw new Error("Unexpected write");
+        mocks.documentDeletes.push({ ...filter });
+        if (mocks.deleteResult === "denied") return { data: null, error: { message: "Denied" } };
+        if (mocks.deleteResult === "missing") return { data: null, error: null };
+        const doc = mocks.documents.find((item) => item.id === filter.id);
+        if (!doc || filter.shipment_id !== "shipment-1") return { data: null, error: null };
+        mocks.documents = mocks.documents.filter((item) => item.id !== doc.id);
+        mocks.links = mocks.links.filter((item) => item.document_id !== doc.id);
+        return { data: { id: doc.id }, error: null };
       });
       chain.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve({
         data: table === "shipment_documents" ? mocks.documents : table === "shipment_evidence_links" ? mocks.links : null,
@@ -55,6 +70,8 @@ describe("ShipmentEvidencePanel", () => {
     mocks.signedError = null;
     mocks.deletedLinkIds = [];
     mocks.storageRemove.mockClear();
+    mocks.documentDeletes = [];
+    mocks.deleteResult = "ok";
   });
 
   it("uses the bundled PDF reader for a signed document URL", async () => {
@@ -97,6 +114,48 @@ describe("ShipmentEvidencePanel", () => {
     await waitFor(() => expect(mocks.deletedLinkIds).toEqual(["link-1"]));
     expect(screen.getAllByText("INVOICE & AWB.pdf")).not.toHaveLength(0);
     expect(mocks.storageRemove).not.toHaveBeenCalled();
+  });
+
+  it("names the document and makes no change when cancelled", async () => {
+    render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete INVOICE & AWB.pdf" }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("INVOICE & AWB.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(mocks.documentDeletes).toEqual([]);
+    expect(screen.getByRole("button", { name: "INVOICE & AWB.pdf", exact: true })).toBeInTheDocument();
+  });
+
+  it("removes only the confirmed attachment and its links and returns to the costing sheet", async () => {
+    mocks.documents.push({ id: "doc-2", original_file_name: "Other.pdf", mime_type: "application/pdf", storage_path: "shipment/doc-2.pdf" });
+    render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} coverSheet={<div>Shipment cover</div>} />);
+    fireEvent.click(await screen.findByRole("button", { name: "INVOICE & AWB.pdf", exact: true }));
+    expect(await screen.findByTestId("pdf-viewer")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete INVOICE & AWB.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete document", exact: true }));
+    expect(await screen.findByText("Shipment cover")).toBeInTheDocument();
+    expect(mocks.documentDeletes).toEqual([{ shipment_id: "shipment-1", id: "doc-1" }]);
+    expect(screen.getByRole("button", { name: "Other.pdf", exact: true })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "INVOICE & AWB.pdf", exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unlink Supplier invoice" })).not.toBeInTheDocument();
+    expect(screen.getByText("US$ 340.35")).toBeInTheDocument();
+    expect(mocks.storageRemove).not.toHaveBeenCalled();
+  });
+
+  it.each(["denied", "missing"] as const)("keeps the document visible if deletion is %s", async (failure) => {
+    mocks.deleteResult = failure;
+    render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete INVOICE & AWB.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete document", exact: true }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be removed");
+    expect(mocks.documents).toHaveLength(1);
+    expect(mocks.links).toHaveLength(1);
+  });
+
+  it("does not offer deletion in read-only shipments", async () => {
+    render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} readOnly />);
+    await screen.findByRole("button", { name: "INVOICE & AWB.pdf", exact: true });
+    expect(screen.queryByRole("button", { name: "Delete INVOICE & AWB.pdf" })).not.toBeInTheDocument();
   });
 
   it("shows image previews and reports signed-link failures", async () => {
