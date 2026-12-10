@@ -1,3 +1,4 @@
+import "./shipment-workbench.css";
 import { useParams, useNavigate } from "react-router";
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -628,7 +629,7 @@ const ShipmentDetailPage = () => {
   };
 
   return (
-    <div className="min-w-0 space-y-4 p-4">
+    <div className="shipment-workbench min-w-0 space-y-4 p-4">
       {/* Header */}
       <div className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-2 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -695,12 +696,12 @@ const ShipmentDetailPage = () => {
         </section>
       )}
 
-      <div className="grid min-w-0 gap-3 2xl:grid-cols-[minmax(320px,520px)_minmax(460px,1fr)_minmax(280px,360px)] 2xl:items-start">
-        <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] 2xl:contents">
+      <div className="shipment-workbench-grid grid min-w-0 gap-3">
+        <div className="shipment-workbench-context grid min-w-0 gap-3">
 
       {/* Shipment fields, with the invoice check beside the figures it verifies */}
-      <div className="flex min-w-0 flex-col gap-3 2xl:col-start-1 2xl:row-start-1">
-      <div className="grid min-w-0 grid-cols-1 gap-x-2 gap-y-1.5 rounded-lg border border-border bg-card p-3 shadow-sm xl:grid-cols-2">
+      <div className="shipment-workbench-details flex min-w-0 flex-col gap-3">
+      <div className="shipment-workbench-fields grid min-w-0 grid-cols-1 gap-x-2 gap-y-1.5 rounded-lg border border-border bg-card p-3 shadow-sm">
         <h2 className="col-span-full text-sm font-semibold text-foreground">Shipment details</h2>
         <Field label="Supplier *">
           <Select value={shipment.supplier_id} onValueChange={handleSupplierSelect} disabled={!editable}>
@@ -807,7 +808,7 @@ const ShipmentDetailPage = () => {
       </div>
 
       {/* Computed summary */}
-        <details open className="min-w-0 space-y-2 rounded-lg border border-border bg-card p-3 shadow-sm xl:self-start 2xl:col-start-3 2xl:row-start-1">
+        <details open className="shipment-workbench-story min-w-0 space-y-2 self-start rounded-lg border border-border bg-card p-3 shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Landed cost story</h2>
@@ -832,11 +833,11 @@ const ShipmentDetailPage = () => {
       </div>
 
       {!isNew && (
-        <div className="min-w-0 space-y-3 2xl:contents">
+        <div className="shipment-workbench-record min-w-0 grid gap-3">
         <section
           className={cn(
-            "flex min-w-0 2xl:col-start-2 2xl:row-start-1",
-            documentReviewExpanded && "min-h-[410px]",
+            "shipment-workbench-evidence relative flex min-w-0 self-start",
+            documentReviewExpanded && "shipment-workbench-evidence-expanded",
           )}
         >
           <ShipmentEvidencePanel
@@ -873,7 +874,7 @@ const ShipmentDetailPage = () => {
       {/* On wide desktops, working tabs span all three columns. */}
         <Tabs
           defaultValue="lines"
-          className="min-w-0 border-t pt-3 2xl:col-span-3 2xl:col-start-1 2xl:row-start-2"
+          className="shipment-workbench-tabs min-w-0 border-t pt-3"
         >
           <TabsList className="h-8">
             <TabsTrigger value="lines" className="text-xs">Invoice items ({lines.length})</TabsTrigger>
@@ -1137,7 +1138,7 @@ const ShipmentDetailPage = () => {
       )}
 
       {isNew && (
-        <div className="text-center py-8 text-xs text-muted-foreground border border-border rounded bg-muted 2xl:col-span-3">
+        <div className="text-center py-8 text-xs text-muted-foreground border border-border rounded bg-muted col-span-full">
           Save the shipment first to add Charges and Line Items.
         </div>
       )}
