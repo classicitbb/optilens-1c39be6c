@@ -132,7 +132,7 @@ const ShipmentsTab = () => {
     setDeleteTarget(null);
   };
 
-  const handleClone = async (sh: Shipment) => {
+  const handleClone = async (sh: ShipmentRow) => {
     try {
       const { id, created_at, updated_at, supplier_name, attachmentCount, totalLandedBbd, totalChargesIncludingVatBbd, ...rest } = sh;
       const res = await createMutation.mutateAsync({
