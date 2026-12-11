@@ -158,6 +158,8 @@ interface PortalAccountRecord {
   // null when no contact is linked yet (unknown); true/false once one is.
   // A login must always belong to a person, never a company contact.
   isCompanyContact: boolean | null;
+  /** customers.is_archived; archived accounts are hidden unless "Show archived" is on. */
+  isArchived?: boolean;
 }
 
 interface ContactLookupRow {
@@ -244,6 +246,12 @@ const WebsitePortalsPage = () => {
   const [provisioningName, setProvisioningName] = useState("");
   const [provisioningPassword, setProvisioningPassword] = useState("");
   const [accountDialogOpen, setAccountDialogOpen] = useState(false);
+  const showArchived = searchParams.get("archived") === "1";
+  const setShowArchived = (next: boolean) => {
+    const params = new URLSearchParams(searchParams);
+    if (next) params.set("archived", "1"); else params.delete("archived");
+    setSearchParams(params, { replace: true });
+  };
   const [contactEditor, setContactEditor] = useState<{ contactId: string; initialTab: "details" | "account-settings" | "portal-settings" } | null>(null);
 
   useEffect(() => {
@@ -278,7 +286,7 @@ const WebsitePortalsPage = () => {
           : Promise.resolve({ data: [], error: null }),
         (supabase as any)
           .from("customers")
-          .select("id,name,email,phone,account_number,assigned_pricelist_id,innovations_customer_id,contact_id")
+          .select("id,name,email,phone,account_number,assigned_pricelist_id,innovations_customer_id,contact_id,is_archived")
           .order("name"),
       ]);
       if (error) throw error;
@@ -512,6 +520,7 @@ const WebsitePortalsPage = () => {
           existing.accountNumber = typeof erpCustomer.account_number === "string" ? erpCustomer.account_number : null;
           existing.isErpCustomer = true;
           existing.isCompanyContact = isCompanyContact;
+          existing.isArchived = erpCustomer.is_archived === true;
           existing.crmContactId ||= contactId;
           existing.fullName ||= String(erpCustomer.name ?? "");
           existing.email ||= String(contactEmail || erpCustomer.email || "");
@@ -531,6 +540,7 @@ const WebsitePortalsPage = () => {
           isCompanyContact,
           organizationName: "",
           isErpCustomer: true,
+          isArchived: erpCustomer.is_archived === true,
         });
       }
 
@@ -542,6 +552,7 @@ const WebsitePortalsPage = () => {
   const accounts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (customersQuery.data ?? []).filter((customer) => {
+      if (customer.isArchived && !showArchived) return false;
       if (statusFilter === "active") {
         if (!customer.portalUser) return false;
       } else if (statusFilter !== "all" && getAccountStatusBucket(customer) !== statusFilter) {
@@ -572,7 +583,7 @@ const WebsitePortalsPage = () => {
         .toLowerCase()
         .includes(q);
     });
-  }, [customersQuery.data, search, statusFilter]);
+  }, [customersQuery.data, search, statusFilter, showArchived]);
   const accountsPagination = useMemo(
     () => paginate(accounts, accountsPage, PORTAL_ACCOUNTS_PAGE_SIZE),
     [accounts, accountsPage],
@@ -580,7 +591,7 @@ const WebsitePortalsPage = () => {
   useEffect(() => {
     if (accountsPage !== accountsPagination.page) setAccountsPage(accountsPagination.page);
   }, [accountsPage, accountsPagination.page]);
-  useEffect(() => setAccountsPage(1), [search, statusFilter]);
+  useEffect(() => setAccountsPage(1), [search, statusFilter, showArchived]);
 
   const accountCounts = useMemo(() => {
     const allAccounts = customersQuery.data ?? [];
@@ -597,7 +608,7 @@ const WebsitePortalsPage = () => {
   // same source available at the approval decision so an admin can link a
   // signed-up or manually-created login before approving its portal access.
   const erpCustomers = useMemo(
-    () => (customersQuery.data ?? []).filter((account) => typeof account.crmCustomerId === "number"),
+    () => (customersQuery.data ?? []).filter((account) => typeof account.crmCustomerId === "number" && !account.isArchived),
     [customersQuery.data],
   );
 
@@ -753,6 +764,21 @@ const WebsitePortalsPage = () => {
   const { orders, loading: ordersLoading, createOrder, refetch: refetchOrders } = useOrders(selectedCustomer?.userId ?? undefined, { enabled: !!selectedCustomer });
   const { addresses, defaultShipping, defaultBilling, refetch: refetchAddresses } = useCustomerAddresses(selectedCustomer?.userId ?? undefined, { enabled: !!selectedCustomer });
   const { paymentMethods, defaultPaymentMethod, refetch: refetchPaymentMethods } = useCustomerPaymentMethods(selectedCustomer?.userId ?? undefined, { enabled: !!selectedCustomer });
+
+  const setCustomerArchived = useMutation({
+    mutationFn: async ({ customerId, archived }: { customerId: number; archived: boolean }) => {
+      const { error } = await (supabase as any)
+        .from("customers")
+        .update({ is_archived: archived, archived_at: archived ? new Date().toISOString() : null })
+        .eq("id", customerId);
+      if (error) throw error;
+    },
+    onSuccess: async (_data, { archived }) => {
+      await customersQuery.refetch();
+      toast({ title: archived ? "Account archived" : "Account unarchived" });
+    },
+    onError: (error: any) => toast({ title: "Could not update account", description: error?.message ?? String(error), variant: "destructive" }),
+  });
 
   const upsertFeatureOverride = useMutation({
     mutationFn: async ({ featureKey, enabled }: { featureKey: string; enabled: boolean }) => {
@@ -1469,7 +1495,11 @@ const WebsitePortalsPage = () => {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by account name, email, ERP ACC#, organization, phone…" className="h-10 pl-9" />
               </div>
-              <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as AccountStatusFilter)} className="md:ml-auto">
+              <label className="flex items-center gap-2 text-sm text-muted-foreground md:ml-auto">
+                <Switch checked={showArchived} onCheckedChange={setShowArchived} aria-label="Show archived" />
+                Show archived
+              </label>
+              <Tabs value={statusFilter} onValueChange={(value) => setStatusFilter(value as AccountStatusFilter)}>
                 <TabsList>
                   <TabsTrigger value="approved">Approved ({accountCounts.approved})</TabsTrigger>
                   <TabsTrigger value="pending_profile">Pending Profile ({accountCounts.pending_profile})</TabsTrigger>
@@ -1516,6 +1546,7 @@ const WebsitePortalsPage = () => {
                           ) : (
                             <p className="font-medium text-foreground">{account.fullName || account.email || "Unnamed account"}</p>
                           )}
+                          {account.isArchived ? <Badge variant="secondary" className="mt-1">Archived</Badge> : null}
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground">{account.email || "No email on file"}</td>
                         <td className="px-4 py-3 text-xs text-muted-foreground">
@@ -1580,6 +1611,9 @@ const WebsitePortalsPage = () => {
                         <ContextMenuItem onSelect={() => emulatePortalAccount(account)} disabled={!account.portalUser || account.portalUser.isStaffRole || emulatePortalUser.isPending}>Emulate</ContextMenuItem>
                         <ContextMenuItem onSelect={() => toggleManualInviteEmail(account)} disabled={!account.portalUser || setManualInviteEmailSent.isPending}>
                           {account.portalUser?.manualInviteEmailSentAt ? "Clear invitation mark" : "Mark invitation email sent"}
+                        </ContextMenuItem>
+                        <ContextMenuItem onSelect={() => typeof account.crmCustomerId === "number" && setCustomerArchived.mutate({ customerId: account.crmCustomerId, archived: !account.isArchived })} disabled={typeof account.crmCustomerId !== "number" || setCustomerArchived.isPending}>
+                          {account.isArchived ? "Unarchive account" : "Archive account"}
                         </ContextMenuItem>
                         <ContextMenuItem onSelect={() => createPortalLogin(account)} disabled={!account.crmCustomerId || !!account.portalUser || linkedLoginCount > 0 || account.isCompanyContact !== false}>Create login</ContextMenuItem>
                       </ContextMenuContent>

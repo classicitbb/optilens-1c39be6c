@@ -4289,6 +4289,7 @@ export type Database = {
         Row: {
           account_number: string | null
           address: string | null
+          archived_at: string | null
           assigned_pricelist_id: number | null
           contact_id: string | null
           country_code: string | null
@@ -4299,6 +4300,7 @@ export type Database = {
           email: string | null
           id: number
           innovations_customer_id: number | null
+          is_archived: boolean
           name: string
           notes: string | null
           pay_by_card: boolean | null
@@ -4313,6 +4315,7 @@ export type Database = {
         Insert: {
           account_number?: string | null
           address?: string | null
+          archived_at?: string | null
           assigned_pricelist_id?: number | null
           contact_id?: string | null
           country_code?: string | null
@@ -4323,6 +4326,7 @@ export type Database = {
           email?: string | null
           id?: number
           innovations_customer_id?: number | null
+          is_archived?: boolean
           name: string
           notes?: string | null
           pay_by_card?: boolean | null
@@ -4336,6 +4340,7 @@ export type Database = {
         Update: {
           account_number?: string | null
           address?: string | null
+          archived_at?: string | null
           assigned_pricelist_id?: number | null
           contact_id?: string | null
           country_code?: string | null
@@ -4346,6 +4351,7 @@ export type Database = {
           email?: string | null
           id?: number
           innovations_customer_id?: number | null
+          is_archived?: boolean
           name?: string
           notes?: string | null
           pay_by_card?: boolean | null

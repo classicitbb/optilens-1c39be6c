@@ -301,7 +301,7 @@ const CustomerPickerModal = ({ open, onClose, onPick }: CustomerPickerModalProps
   const { data: customers = [], isLoading } = useQuery<PickedCustomer[]>({
     queryKey: ["customers-picker"],
     queryFn: async () => {
-      const { data, error } = await (supabase.from("customers") as any).select("id,name,account_number").order("name");
+      const { data, error } = await (supabase.from("customers") as any).select("id,name,account_number").eq("is_archived", false).order("name");
       if (error) throw error;
       return (data ?? []).map((c: any) => ({ id: c.id, name: c.name, accountNumber: c.account_number }));
     },

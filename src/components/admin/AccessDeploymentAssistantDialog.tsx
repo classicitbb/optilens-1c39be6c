@@ -73,6 +73,7 @@ export function AccessDeploymentAssistantDialog({ contacts, open, onOpenChange, 
     queryFn: async () => {
       const { data, error } = await (supabase.from("customers") as any)
         .select("id,name,account_number,email,contact_id,innovations_customer_id")
+        .eq("is_archived", false)
         .order("name");
       if (error) throw error;
       return (data ?? []) as CustomerOption[];

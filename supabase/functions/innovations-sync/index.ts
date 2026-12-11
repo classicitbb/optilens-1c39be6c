@@ -75,6 +75,8 @@ const ENTITIES: Record<string, EntityConfig> = {
     // `type` and `pipeline_stage` are intentionally excluded — they carry CHECK
     // constraints (customers_type_check) whose allowed values we don't set from
     // the ERP. Dropped here so the office payload can't trip them regardless.
+    // `is_archived` / `archived_at` are website-only and must never be in this
+    // list: the ERP sync must not archive or unarchive an account.
     allow: [
       "innovations_customer_id",
       "name",

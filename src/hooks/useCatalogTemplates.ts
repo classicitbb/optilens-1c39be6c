@@ -181,6 +181,7 @@ export const useCustomersList = () => {
     queryFn: async () => {
       const { data, error } = await (supabase.from("customers") as any)
         .select("id, name")
+        .eq("is_archived", false)
         .order("name");
       if (error) throw error;
       return data as { id: number; name: string }[];

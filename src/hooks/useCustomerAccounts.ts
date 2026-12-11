@@ -3,8 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Lightweight ERP account picker source for the Rx Order Form's account
 // picker (and any other admin UI that needs "pick any customer account").
-// Deliberately unfiltered — every row in `customers` is selectable, per the
-// 2026-07-31 decision (place an order on behalf of any ERP account).
+// Every non-archived row in `customers` is selectable, per the 2026-07-31
+// decision (place an order on behalf of any ERP account); archived accounts
+// are left out.
 export interface CustomerAccountOption {
   id: number;
   name: string;
@@ -20,6 +21,7 @@ export const useCustomerAccounts = () => {
     queryFn: async () => {
       const { data, error } = await (supabase.from("customers") as any)
         .select("id, name, account_number, country_code")
+        .eq("is_archived", false)
         .order("name");
       if (error) throw error;
       if ((data ?? []).length > 0) return data as CustomerAccountOption[];

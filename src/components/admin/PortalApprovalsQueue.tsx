@@ -56,6 +56,7 @@ export function PortalApprovalsQueue({ onReviewContact }: PortalApprovalsQueuePr
       const { data: customerRows, error: customerError } = await (supabase as any)
         .from("customers")
         .select("id,name,account_number,contact_id")
+        .eq("is_archived", false)
         .order("name");
       if (customerError) throw customerError;
       const customers = (customerRows ?? []) as Array<ApprovalQueueCustomer & { contact_id: string | null }>;

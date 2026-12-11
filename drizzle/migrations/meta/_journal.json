@@ -106,6 +106,13 @@
       "when": 1796417689733,
       "tag": "0014_portal_identity_no_email_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796990923676,
+      "tag": "0015_customers_archive_switch",
+      "breakpoints": true
     }
   ]
 }

@@ -342,9 +342,11 @@ export const ADMIN_RESOURCES: AdminResource[] = [
     table: "customers",
     module: "Customers",
     description: "ERP/billing customer accounts (account number, credit terms, Innovations link).",
+    // `*` already returns is_archived and archived_at. archived_at is set or
+    // cleared by a database trigger whenever is_archived changes.
     select: "*",
     searchColumns: ["name", "account_number", "email"],
-    writable: ["name", "email", "phone", "pipeline_stage", "assigned_pricelist_id", "is_active"],
+    writable: ["name", "email", "phone", "pipeline_stage", "assigned_pricelist_id", "is_active", "is_archived"],
     orderBy: "updated_at",
     financialData: true,
   },
