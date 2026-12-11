@@ -123,20 +123,20 @@ describe("ShipmentEvidencePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(mocks.documentDeletes).toEqual([]);
-    expect(screen.getByRole("button", { name: "INVOICE & AWB.pdf", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "INVOICE & AWB.pdf" })).toBeInTheDocument();
   });
 
   it("removes only the confirmed attachment and its links and returns to the costing sheet", async () => {
     mocks.documents.push({ id: "doc-2", original_file_name: "Other.pdf", mime_type: "application/pdf", storage_path: "shipment/doc-2.pdf" });
     render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} coverSheet={<div>Shipment cover</div>} />);
-    fireEvent.click(await screen.findByRole("button", { name: "INVOICE & AWB.pdf", exact: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "INVOICE & AWB.pdf" }));
     expect(await screen.findByTestId("pdf-viewer")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete INVOICE & AWB.pdf" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete document", exact: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete document" }));
     expect(await screen.findByText("Shipment cover")).toBeInTheDocument();
     expect(mocks.documentDeletes).toEqual([{ shipment_id: "shipment-1", id: "doc-1" }]);
-    expect(screen.getByRole("button", { name: "Other.pdf", exact: true })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "INVOICE & AWB.pdf", exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Other.pdf" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "INVOICE & AWB.pdf" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Unlink Supplier invoice" })).not.toBeInTheDocument();
     expect(screen.getByText("US$ 340.35")).toBeInTheDocument();
     expect(mocks.storageRemove).not.toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe("ShipmentEvidencePanel", () => {
     mocks.deleteResult = failure;
     render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} />);
     fireEvent.click(await screen.findByRole("button", { name: "Delete INVOICE & AWB.pdf" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete document", exact: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete document" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be removed");
     expect(mocks.documents).toHaveLength(1);
     expect(mocks.links).toHaveLength(1);
@@ -154,7 +154,7 @@ describe("ShipmentEvidencePanel", () => {
 
   it("does not offer deletion in read-only shipments", async () => {
     render(<ShipmentEvidencePanel shipmentId="shipment-1" targets={targets} readOnly />);
-    await screen.findByRole("button", { name: "INVOICE & AWB.pdf", exact: true });
+    await screen.findByRole("button", { name: "INVOICE & AWB.pdf" });
     expect(screen.queryByRole("button", { name: "Delete INVOICE & AWB.pdf" })).not.toBeInTheDocument();
   });
 
