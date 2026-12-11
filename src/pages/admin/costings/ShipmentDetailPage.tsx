@@ -1,5 +1,5 @@
 import "./shipment-workbench.css";
-import { useParams, useNavigate } from "react-router";
+import { useParams, useNavigate, useLocation } from "react-router";
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -239,6 +239,7 @@ const focusChargeField = (chargeId: string, field: "type" | "amount" | "vat" | "
 
 const ShipmentDetailPage = () => {
   const { id } = useParams<{ id: string }>();
+  const { hash } = useLocation();
   const isNew = !id;
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -266,6 +267,15 @@ const ShipmentDetailPage = () => {
   const [invoiceTouched, setInvoiceTouched] = useState(false);
   const [chargeSuggestions, setChargeSuggestions] = useState<Record<string, ChargeProfile>>({});
   const [documentReviewExpanded, setDocumentReviewExpanded] = useState(true);
+  const loadedShipmentId = shipment?.id;
+  useEffect(() => {
+    if (hash !== "#document-review" || !loadedShipmentId) return;
+    setDocumentReviewExpanded(true);
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("document-review")?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hash, loadedShipmentId]);
   // New shipments start with a choice: manual entry (the original form) or
   // documents first, where source files are queued and uploaded on Create.
   const [entryMode, setEntryMode] = useState<"manual" | "documents" | null>(isNew ? null : "manual");

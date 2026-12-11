@@ -88,23 +88,24 @@ export const CHARGE_TYPES = [
   "Storage Cost",
 ] as const;
 
-export const useShipments = (typeFilter?: "lens" | "non-lens") => {
+export const useShipments = (typeFilter?: "lens" | "non-lens", includeAttachmentCount = false) => {
   const { user } = useAuth();
   const qc = useQueryClient();
 
   const query = useQuery({
-    queryKey: ["shipments", typeFilter],
+    queryKey: ["shipments", typeFilter, includeAttachmentCount],
     queryFn: async () => {
       let q = (supabase.from("shipments") as any)
-        .select("*, suppliers(name)")
+        .select(includeAttachmentCount ? "*, suppliers(name), shipment_documents(count)" : "*, suppliers(name)")
         .order("created_at", { ascending: false });
       if (typeFilter) q = q.eq("type", typeFilter);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []).map((d: any) => ({
+      return (data ?? []).map(({ shipment_documents, ...d }: any) => ({
         ...d,
         supplier_name: d.suppliers?.name ?? "",
-      })) as Shipment[];
+        attachmentCount: shipment_documents?.[0]?.count ?? 0,
+      })) as Array<Shipment & { attachmentCount: number }>;
     },
   });
 
