@@ -1,4 +1,6 @@
 import { ChangeEvent, DragEvent, type ReactNode, useEffect, useRef, useState } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, FileText, ImageIcon, Link2, Upload, Unlink, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,6 +39,7 @@ const ShipmentEvidencePanel = ({
   onExpandedChange?: (expanded: boolean) => void;
 }) => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [links, setLinks] = useState<EvidenceLink[]>([]);
@@ -85,7 +88,7 @@ const ShipmentEvidencePanel = ({
     const accepted = acceptedShipmentDocuments(files);
     if (!accepted.length) return;
     setUploading(true);
-    try { await uploadShipmentDocuments(shipmentId, user.id, accepted); await refresh(); } finally { setUploading(false); }
+    try { await uploadShipmentDocuments(shipmentId, user.id, accepted); await refresh(); } finally { void queryClient.invalidateQueries({ queryKey: ["shipments"] }); setUploading(false); }
   };
   const onDrop = (event: DragEvent<HTMLDivElement>) => { event.preventDefault(); void addFiles(event.dataTransfer.files); };
   const onSelect = (event: ChangeEvent<HTMLInputElement>) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; };
@@ -114,6 +117,7 @@ const ShipmentEvidencePanel = ({
         setDeleteError("The document could not be removed. Check your permissions or reload the shipment before trying again.");
         return;
       }
+      void queryClient.invalidateQueries({ queryKey: ["shipments"] });
       setDocuments((current) => current.filter((doc) => doc.id !== request.document.id));
       setLinks((current) => current.filter((link) => link.document_id !== request.document.id));
       setSelected((current) => current?.id === request.document.id ? null : current);
@@ -127,7 +131,7 @@ const ShipmentEvidencePanel = ({
   };
   const linked = (target: EvidenceTarget) => links.find((link) => link.target_key === target.key);
   const isImage = selected?.mime_type.startsWith("image/");
-  return <section className={`shipment-evidence-panel flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-card shadow-sm`}>
+  return <section id="document-review" className={`shipment-evidence-panel flex min-w-0 flex-1 flex-col rounded-lg border border-border bg-card shadow-sm`}>
     <div className="flex items-center justify-between gap-2 border-b px-3 py-2"><div className="min-w-0"><h2 className="text-xs font-semibold">Document review</h2>{expanded ? <p className="text-[10px] text-muted-foreground">Manual evidence links only; documents never overwrite costing values.</p> : <p className="truncate text-[10px] text-muted-foreground">{selected ? `Selected: ${selected.original_file_name}` : "Costing sheet selected"}</p>}</div><div className="flex shrink-0 items-center gap-1">{shipmentId && !readOnly && <Button type="button" size="sm" variant="outline" className="h-6 gap-1 px-2 text-[10px]" disabled={uploading} onClick={() => inputRef.current?.click()}><Upload className="h-3 w-3" /> {uploading ? "Uploading…" : "Add document"}</Button>}<Badge variant="outline" className="text-[9px]">PDF reader</Badge><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={toggleExpanded} aria-label={expanded ? "Minimize document review" : "Expand document review"}>{expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}</Button></div></div>
     {expanded && <div className="shipment-evidence-body grid min-h-0 flex-1 overflow-auto"><div className="shipment-evidence-preview min-w-0 p-2">
       {!shipmentId ? <div className="flex h-full min-h-[260px] items-center justify-center rounded border border-dashed p-4 text-center text-xs text-muted-foreground">Create the shipment to attach evidence.</div> : !selected ? <div onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="relative min-h-[260px] rounded border border-dashed p-2">{coverSheet ?? <div className="flex h-full min-h-[260px] flex-col items-center justify-center p-4 text-center"><Upload className="mb-2 h-5 w-5 text-muted-foreground"/><p className="text-xs font-medium">Drop PDF, PNG, or JPEG</p></div>}</div> : <div className="shipment-evidence-document flex min-h-[260px] flex-col gap-1"><div className="flex items-center gap-1 text-[10px] font-medium">{isImage ? <ImageIcon className="h-3 w-3"/> : <FileText className="h-3 w-3"/>}<span className="truncate">{selected.original_file_name}</span></div><div className="shipment-evidence-viewer relative min-h-0 overflow-hidden rounded border bg-muted/20">{previewError ? <div className="flex min-h-[260px] items-center justify-center p-4 text-center text-xs text-destructive">{previewError}</div> : !previewUrl ? <div className="flex min-h-[260px] items-center justify-center p-4 text-xs text-muted-foreground">Preparing secure preview…</div> : isImage ? <img src={previewUrl} className="mx-auto block h-full max-w-full object-contain" alt={selected.original_file_name} onError={() => setPreviewError("The image preview could not be displayed.")}/> : <PdfViewer url={previewUrl} title={selected.original_file_name} downloadName={selected.original_file_name} pageMode="single" className="h-full" />}{links.some((link) => link.document_id === selected.id) && <div className="pointer-events-none absolute left-[5%] top-[5%] h-[10%] w-[90%] border-2 border-sky-400 bg-sky-400/10"/>}</div></div>}

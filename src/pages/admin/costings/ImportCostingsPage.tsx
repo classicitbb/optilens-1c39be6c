@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useShipments, useAllShipmentCharges, Shipment } from "@/hooks/useShipments";
 import { useShipmentTypes } from "@/hooks/useImportCostingRefs";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Search, Trash2, Copy, Ship, ArrowUpDown, ArrowDown, ArrowUp } from "lucide-react";
+import { Plus, Search, Trash2, Copy, Ship, ArrowUpDown, ArrowDown, ArrowUp, Paperclip } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -31,6 +31,7 @@ type SortKey = "type" | "supplier" | "date_received" | "fob_foreign" | "total_la
 type SortDirection = "asc" | "desc";
 
 type ShipmentRow = Shipment & {
+  attachmentCount: number;
   totalLandedBbd: number;
   totalChargesIncludingVatBbd: number;
 };
@@ -38,7 +39,7 @@ type ShipmentRow = Shipment & {
 const fmt = formatMoney;
 
 const ShipmentsTab = () => {
-  const { data: shipments = [], isLoading, createMutation, deleteMutation } = useShipments();
+  const { data: shipments = [], isLoading, createMutation, deleteMutation } = useShipments(undefined, true);
   const { data: allCharges = [] } = useAllShipmentCharges();
   const { data: shipmentTypes = [] } = useShipmentTypes();
   const { settings } = usePricingEngine();
@@ -131,9 +132,9 @@ const ShipmentsTab = () => {
     setDeleteTarget(null);
   };
 
-  const handleClone = async (sh: Shipment) => {
+  const handleClone = async (sh: ShipmentRow) => {
     try {
-      const { id, created_at, updated_at, supplier_name, ...rest } = sh;
+      const { id, created_at, updated_at, supplier_name, attachmentCount, totalLandedBbd, totalChargesIncludingVatBbd, ...rest } = sh;
       const res = await createMutation.mutateAsync({
         ...rest,
         freight_provider: sh.freight_provider ?? "dhl",
@@ -208,14 +209,15 @@ const ShipmentsTab = () => {
               <SortableHead label="Total Landed (BBD)" sortKey="total_landed_bbd" activeKey={sortKey} direction={sortDirection} onToggle={toggleSort} align="right" />
               <SortableHead label="Status" sortKey="status" activeKey={sortKey} direction={sortDirection} onToggle={toggleSort} />
               <TableHead className="sticky top-0 z-20 h-8 bg-background">V</TableHead>
+              <TableHead className="sticky top-0 z-20 h-8 bg-background">Attachments</TableHead>
               {canManage && <TableHead className="sticky top-0 z-20 h-8 w-20 bg-background" />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={10} className="text-center text-xs py-8 text-muted-foreground">Loading…</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canManage ? 11 : 10} className="text-center text-xs py-8 text-muted-foreground">Loading…</TableCell></TableRow>
             ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={10} className="text-center text-xs py-8 text-muted-foreground">No shipments found</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canManage ? 11 : 10} className="text-center text-xs py-8 text-muted-foreground">No shipments found</TableCell></TableRow>
             ) : (
               filtered.map((sh) => (
                 <TableRow
@@ -234,6 +236,19 @@ const ShipmentsTab = () => {
                     <Badge variant="outline" className={`text-[10px] ${statusColor[sh.status] || ""}`}>{sh.status}</Badge>
                   </TableCell>
                   <TableCell className="py-1.5">v{sh.version}</TableCell>
+                  <TableCell className="py-1.5">
+                    {sh.attachmentCount > 0 && (
+                      <Link
+                        to={`/admin/finance/costings/${sh.id}#document-review`}
+                        onClick={(event) => event.stopPropagation()}
+                        aria-label={`Open ${sh.attachmentCount} attachment${sh.attachmentCount === 1 ? "" : "s"} for ${sh.invoice_number || "shipment"}`}
+                        className="inline-flex min-h-6 items-center gap-1.5 rounded px-1.5 tabular-nums hover:bg-muted focus-visible:outline focus-visible:outline-2"
+                      >
+                        <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                        {sh.attachmentCount}
+                      </Link>
+                    )}
+                  </TableCell>
                   {canManage && (
                     <TableCell className="py-1.5">
                       <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
@@ -262,7 +277,7 @@ const ShipmentsTab = () => {
               </TableCell>
               <TableCell className="py-2 text-right font-mono">{fmt(totalsRow.fobForeign)}</TableCell>
               <TableCell className="py-2 text-right font-mono">{fmt(totalsRow.totalLandedBbd)}</TableCell>
-              <TableCell colSpan={canManage ? 3 : 2} className="py-2" />
+              <TableCell colSpan={canManage ? 4 : 3} className="py-2" />
             </TableRow>
           </TableFooter>
           </Table>

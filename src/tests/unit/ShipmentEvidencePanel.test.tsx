@@ -11,8 +11,12 @@ const mocks = vi.hoisted(() => ({
   documentDeletes: [] as Array<{ shipment_id?: string; id?: string }>,
   deleteResult: "ok" as "ok" | "denied" | "missing",
   storageRemove: vi.fn(),
+  invalidateQueries: vi.fn(),
 }));
 
+vi.mock("@tanstack/react-query", () => ({
+  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
+}));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "editor-1" } }) }));
 vi.mock("@/components/pdf/PdfViewer", () => ({
   default: ({ url, title }: { url: string; title: string }) => <div data-testid="pdf-viewer">{title} {url}</div>,
@@ -70,6 +74,7 @@ describe("ShipmentEvidencePanel", () => {
     mocks.signedError = null;
     mocks.deletedLinkIds = [];
     mocks.storageRemove.mockClear();
+    mocks.invalidateQueries.mockClear();
     mocks.documentDeletes = [];
     mocks.deleteResult = "ok";
   });
@@ -135,6 +140,7 @@ describe("ShipmentEvidencePanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Delete document" }));
     expect(await screen.findByText("Shipment cover")).toBeInTheDocument();
     expect(mocks.documentDeletes).toEqual([{ shipment_id: "shipment-1", id: "doc-1" }]);
+    expect(mocks.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["shipments"] });
     expect(screen.getByRole("button", { name: "Other.pdf" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "INVOICE & AWB.pdf" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Unlink Supplier invoice" })).not.toBeInTheDocument();
