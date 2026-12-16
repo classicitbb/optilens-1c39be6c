@@ -1,0 +1,12 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {decide} from "./rules.mjs";
+const now = Date.parse("2026-12-17T02:00:00Z");
+const order={id:"o1",accountId:"a",contactId:"c",source:2,frameSource:7,rush:false};
+const decide1=(p={},tickets=[],ids=[])=>decide({...order,...p},tickets,ids,now);
+test("local next day and exact title/body",()=>assert.deepEqual(decide1(),{action:"create",title:"collect frame",body:"collect frame",contactId:"c",rush:false,dueDate:"2026-12-17"}));
+test("requires remote + frame to come + matching contact + known priority",()=>{for(const p of [{source:1},{frameSource:1},{contactId:null},{rush:null}])assert.equal(decide1(p).action,"skip");});
+const t={id:"t",title:"Collect frame",openedAt:now-1000,accountId:"a",cleared:false,rush:false};
+test("open ticket reuse upgrades rush",()=>assert.deepEqual(decide1({rush:true},[t]),{action:"link",ticketId:"t",upgrade:true}));
+test("closed, unrelated, other accounts and >=24h ignored",()=>{for(const v of [{cleared:true},{title:"Other"},{accountId:"b"},{openedAt:now-86400000}])assert.equal(decide1({},[{...t,...v}]).action,"create");});
+test("order retry cannot generate a new pickup",()=>assert.equal(decide1({},[],["o1"]).action,"already_linked"));
