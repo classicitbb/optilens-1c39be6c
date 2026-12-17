@@ -1,5 +1,9 @@
 # Frontend Runtime Module Docs
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+`src/components/GatedGuide.tsx` reads a sign-in-only guide's text from `gated_guide_content` (signed-in read only) and passes it to the page as `t`, an array of strings; `t[n]` in the tracing/cutting, lab process and lens ordering pages is the nth stored string. The page files hold layout only. Checkout errors from the server price check ("The price of … has changed", "… is no longer available") surface through the existing order error toast in `src/hooks/useOrders.ts`.
+
 ## Walk-in payments: selected B layout — 2026-11-26
 
 The actual admin page now opens New payment in a compact modal with one form surface, four selectable collection methods and one explicit submit action. Optional fields collapse under More details. The register fills the available shell height; only the record viewport scrolls, with sticky headings and right-side actions. Customer, email, order reference, amount, method, status, dates, matching, reason and payment reference have separate compact columns. Existing staff access, signing, send, cash and settlement handlers remain in use. Reads now include all origins, including cash and direct card, limited to the latest 100 records and labelled as such. Receipt buttons open the existing settled receipt. Match payments opens the existing matching tool. No persistent drafts, email-delivery repairs, schema, auth changes or deployment are included.

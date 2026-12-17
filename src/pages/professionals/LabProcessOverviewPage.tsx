@@ -1,4 +1,8 @@
+// The text of this sign-in-only guide is not kept in this file. It is stored in the
+// gated_guide_content table (slug "lab-process-overview") and read after sign-in, so it is never
+// part of the public site files. t[n] is the nth string of that record.
 import Header from "@/components/Header";
+import GatedGuide from "@/components/GatedGuide";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,45 +34,45 @@ type Section = {
   cards: { heading: string; body: string[] }[];
 };
 
-const SECTIONS: Section[] = [
+const buildSections = (t: string[]): Section[] => [
   {
     id: "order-entry",
     icon: <ClipboardList className="h-5 w-5" />,
-    label: "Order Entry",
-    title: "Order Entry & Submission",
+    label: t[0],
+    title: t[1],
     intro:
-      "Every pair of lenses begins with a clean, complete order. Accurate submission prevents holds, remakes, and delays downstream.",
+      t[2],
     cards: [
       {
-        heading: "Submission Channels",
+        heading: t[3],
         body: [
-          "Our Rx order form (recommended): digital entry with built-in validation, trace file attachment, and prompt order confirmation. This is replacing our legacy LabLink integration with faster, more reliable updates.",
-          "Phone orders: accepted for rush or exception cases — the CSR will read back the Rx for verbal confirmation.",
-          "Email/fax: attach a legible Rx image or scan; include patient name, frame brand/model, and PDs.",
+          t[4],
+          t[5],
+          t[6],
         ],
       },
       {
-        heading: "Required Fields",
+        heading: t[7],
         body: [
-          "Full Rx: sphere, cylinder, axis per eye. Add power for multifocals. Prism (amount, base direction) if prescribed.",
-          "Patient data: name, monocular PDs (distance and near if bifocal/PAL), seg or fitting height.",
-          "Frame info: brand, model, colour, eye size (A), bridge (DBL), temple length — or attach a .OMA/.VCA trace file.",
+          t[8],
+          t[9],
+          t[10],
         ],
       },
       {
-        heading: "Digital vs. Paper Orders",
+        heading: t[11],
         body: [
-          "Digital orders via our Rx order form significantly reduce data-entry errors compared to handwritten Rx forms.",
-          "Built-in validation flags impossible combinations (e.g., cylinder without axis) before the order reaches the lab.",
-          "Paper orders are manually keyed — allow an additional 2–4 hours in the workflow for transcription and QC review.",
+          t[12],
+          t[13],
+          t[14],
         ],
       },
       {
-        heading: "Order Confirmation",
+        heading: t[15],
         body: [
-          "Every submitted order receives a confirmation number within minutes (digital) or by end of day (paper/fax).",
-          "Review the confirmation for accuracy — catching an error at this stage avoids a remake later.",
-          "Add special instructions (e.g., match base curve, decentre for wrap) in the notes field, not verbally.",
+          t[16],
+          t[17],
+          t[18],
         ],
       },
     ],
@@ -76,42 +80,42 @@ const SECTIONS: Section[] = [
   {
     id: "rx-verification",
     icon: <Search className="h-5 w-5" />,
-    label: "Rx Verification",
-    title: "Rx Verification & Pre-Production Review",
+    label: t[19],
+    title: t[20],
     intro:
-      "Before any lens is surfaced, the lab's Rx verification team checks every parameter. Understanding this step helps you submit orders that sail through without holds.",
+      t[21],
     cards: [
       {
-        heading: "Validation Checks",
+        heading: t[22],
         body: [
-          "Sphere/cylinder/axis consistency: axis must be present when cylinder is specified; transposition is applied if needed.",
-          "Add power range check: flags adds outside +0.50 to +4.00 for manual review.",
-          "PD plausibility: monocular PDs typically range 28–38 mm; values outside this trigger a hold for confirmation.",
+          t[23],
+          t[24],
+          t[25],
         ],
       },
       {
-        heading: "Transposition",
+        heading: t[26],
         body: [
-          "If the Rx is written in minus-cylinder form and the surfacing system requires plus-cylinder (or vice versa), the lab transposes automatically.",
-          "The transposed Rx is optically identical — sphere changes, cylinder sign flips, axis rotates 90°.",
-          "Always note the original form on the order so the lab can cross-check.",
+          t[27],
+          t[28],
+          t[29],
         ],
       },
       {
-        heading: "Base Curve Selection",
+        heading: t[30],
         body: [
-          "The lab selects the optimal base curve using Vogel's rule or the manufacturer's recommended chart.",
-          "For re-glazes, matching the previous base curve is preferred to avoid adaptation issues.",
-          "Specify 'match BC' in the order notes if you want the lab to replicate the patient's current lens curvature.",
+          t[31],
+          t[32],
+          t[33],
         ],
       },
       {
-        heading: "Common Hold Reasons",
+        heading: t[34],
         body: [
-          "Missing or illegible axis value — the most common single reason for order holds.",
-          "Seg height exceeds frame B dimension minus minimum lower clearance.",
-          "Frame trace not attached for edged orders — the lab cannot cut without shape data.",
-          "Unusual prism amounts (> 3Δ) require doctor verification before processing.",
+          t[35],
+          t[36],
+          t[37],
+          t[38],
         ],
       },
     ],
@@ -119,41 +123,41 @@ const SECTIONS: Section[] = [
   {
     id: "surfacing",
     icon: <Layers className="h-5 w-5" />,
-    label: "Surfacing",
-    title: "Surfacing & Lens Generation",
+    label: t[39],
+    title: t[40],
     intro:
-      "Surfacing transforms a semi-finished blank into a lens with the prescribed power. Modern freeform generators create complex surfaces point-by-point for superior optics.",
+      t[41],
     cards: [
       {
-        heading: "Blocking",
+        heading: t[42],
         body: [
-          "The semi-finished blank is mounted (blocked) onto a metal alloy block using a low-melt alloy or adhesive pad.",
-          "Block position determines the optical centre location — accuracy here is critical for correct PD alignment.",
-          "Freeform jobs use CNC-controlled blocking for sub-millimetre positioning.",
+          t[43],
+          t[44],
+          t[45],
         ],
       },
       {
-        heading: "Freeform vs. Conventional",
+        heading: t[46],
         body: [
-          "Conventional surfacing uses fixed tooling (lap/mould) to cut a spherical or toric back surface.",
-          "Freeform (digital) surfacing uses a diamond-tipped CNC generator to cut a point-by-point optimised surface.",
-          "Freeform allows personalised designs that account for position-of-wear: pantoscopic tilt, vertex distance, and frame wrap.",
+          t[47],
+          t[48],
+          t[49],
         ],
       },
       {
-        heading: "Fine & Polish",
+        heading: t[50],
         body: [
-          "After rough generation, the surface is fined (smoothed) using progressively finer abrasive pads.",
-          "Polishing brings the surface to optical clarity — any residual tool marks would scatter light and degrade vision.",
-          "The finished surface is inspected under high-intensity light for scratches, pits, or orange-peel texture.",
+          t[51],
+          t[52],
+          t[53],
         ],
       },
       {
-        heading: "Power Verification",
+        heading: t[54],
         body: [
-          "A focimeter reading is taken immediately after surfacing to confirm sphere, cylinder, and axis match the Rx.",
-          "ANSI Z80.1 allows ±0.13 D tolerance for powers up to ±6.50 D; tighter tolerances apply to premium freeform.",
-          "Out-of-tolerance lenses are rejected and resurfaced — they never proceed to coating.",
+          t[55],
+          t[56],
+          t[57],
         ],
       },
     ],
@@ -161,41 +165,41 @@ const SECTIONS: Section[] = [
   {
     id: "coatings",
     icon: <Paintbrush className="h-5 w-5" />,
-    label: "Coating & Treatments",
-    title: "Coating & Surface Treatments",
+    label: t[58],
+    title: t[59],
     intro:
-      "Coatings add durability, clarity, and comfort. The coating stack is applied in a precise sequence inside vacuum chambers and UV ovens.",
+      t[60],
     cards: [
       {
-        heading: "Hard Coat",
+        heading: t[61],
         body: [
-          "Applied first (directly on the lens surface) via dip or spin coating, then UV-cured.",
-          "Increases scratch resistance by 4–10× compared to uncoated CR-39.",
-          "Must cure fully before the next layer — incomplete cure causes adhesion failure and premature peeling.",
+          t[62],
+          t[63],
+          t[64],
         ],
       },
       {
-        heading: "Anti-Reflective (AR) Stack",
+        heading: t[65],
         body: [
-          "Multiple thin-film layers of metal oxides (e.g., MgF₂, ZrO₂, TiO₂) deposited in a vacuum chamber.",
-          "Each layer is nanometres thick — precise thickness controls the reflected colour (green, blue, or gold residual).",
-          "Premium AR reduces reflections from ~8 % to < 0.5 %, dramatically improving clarity and cosmetics.",
+          t[66],
+          t[67],
+          t[68],
         ],
       },
       {
-        heading: "Hydrophobic & Oleophobic Top Coat",
+        heading: t[69],
         body: [
-          "Applied as the outermost layer to repel water, oil, and fingerprints.",
-          "Makes cleaning easier and extends the life of the AR stack beneath.",
-          "Wears over time — advise patients that lens cleaning cloths (not paper towels) preserve this layer.",
+          t[70],
+          t[71],
+          t[72],
         ],
       },
       {
-        heading: "Tint, Mirror & Photochromic",
+        heading: t[73],
         body: [
-          "Tinting is done before AR coating — the lens is immersed in heated dye baths for controlled colour and density.",
-          "Mirror coatings are applied as part of the vacuum deposition process, after AR layers.",
-          "Photochromic lenses use embedded molecules (in-mass) or a surface-applied photochromic layer activated by UV.",
+          t[74],
+          t[75],
+          t[76],
         ],
       },
     ],
@@ -203,41 +207,41 @@ const SECTIONS: Section[] = [
   {
     id: "edging",
     icon: <Scissors className="h-5 w-5" />,
-    label: "Edging & Mounting",
-    title: "Edging & Frame Mounting",
+    label: t[77],
+    title: t[78],
     intro:
-      "Edging shapes the finished lens to fit the patient's frame. Precision here determines fit, alignment, and aesthetics.",
+      t[79],
     cards: [
       {
-        heading: "Trace-to-Edge",
+        heading: t[80],
         body: [
-          "The frame shape (from a .OMA/.VCA trace file or manual tracer reading) is loaded into the edger's CNC controller.",
-          "The edger maps the lens blank to the shape, calculates decentration for PD, and determines minimum blank size.",
-          "If the blank is too small for the frame shape + decentration, the order is flagged before cutting begins.",
+          t[81],
+          t[82],
+          t[83],
         ],
       },
       {
-        heading: "Bevel Types",
+        heading: t[84],
         body: [
-          "Standard V-bevel: fits into the groove of a full-rim plastic or metal frame.",
-          "Mini/hidden bevel: a shallower bevel for semi-rimless (nylon cord) frames — sits in a narrow channel.",
-          "Flat edge / polish: used for rimless and drill-mount frames; edges are polished smooth for a clean cosmetic finish.",
+          t[85],
+          t[86],
+          t[87],
         ],
       },
       {
-        heading: "Drill Mount & Rimless",
+        heading: t[88],
         body: [
-          "Rimless lenses require precision drilling — hole position, angle, and depth must match the frame's mounting hardware.",
-          "Trivex and polycarbonate are preferred materials for drill-mount due to superior impact resistance and flexibility.",
-          "CR-39 and glass are generally avoided — they chip or crack at drill sites under stress.",
+          t[89],
+          t[90],
+          t[91],
         ],
       },
       {
-        heading: "Safety & Compliance",
+        heading: t[92],
         body: [
-          "Safety eyewear must meet ANSI Z87.1 impact standards — minimum 2.0 mm centre thickness for plano, 3.0 mm for Rx.",
-          "Polycarbonate or Trivex is mandatory for safety-rated lenses; other materials do not pass high-velocity impact tests.",
-          "Every safety lens is drop-ball tested or batch-certified before release.",
+          t[93],
+          t[94],
+          t[95],
         ],
       },
     ],
@@ -245,42 +249,42 @@ const SECTIONS: Section[] = [
   {
     id: "qc",
     icon: <ShieldCheck className="h-5 w-5" />,
-    label: "Quality Control",
-    title: "Quality Control & Inspection",
+    label: t[96],
+    title: t[97],
     intro:
-      "Final QC is the last gate before lenses reach the patient. Every pair is verified for optical accuracy, cosmetic quality, and frame fit.",
+      t[98],
     cards: [
       {
-        heading: "Focimeter Verification",
+        heading: t[99],
         body: [
-          "Sphere, cylinder, and axis are re-confirmed on a digital focimeter.",
-          "Add power is checked in the near zone; the corridor length is verified against the design specification.",
-          "Prism is measured — both prescribed prism and any unwanted induced prism from decentration.",
+          t[100],
+          t[101],
+          t[102],
         ],
       },
       {
-        heading: "Cosmetic Inspection",
+        heading: t[103],
         body: [
-          "Lenses are inspected under a high-intensity inspection lamp for surface defects: scratches, pits, bubbles, coating flaws.",
-          "Edge quality is checked — chips, feathering, or uneven polish are grounds for rejection.",
-          "AR coating colour and uniformity are visually confirmed against the specified product standard.",
+          t[104],
+          t[105],
+          t[106],
         ],
       },
       {
-        heading: "ANSI Z80.1 Tolerances",
+        heading: t[107],
         body: [
-          "Sphere power: ±0.13 D for Rx ≤ ±6.50 D; ±2 % for higher powers.",
-          "Cylinder power: ±0.13 D for cyl ≤ 2.00 D; ±0.15 D for 2.00–3.50 D; ±4 % above 3.50 D.",
-          "Axis tolerance: ±7° for cyl 0.25 D; ±3° for cyl 0.50–0.75 D; ±2° for cyl > 0.75 D.",
-          "Prism tolerance: 1/3 Δ per eye or per ANSI table — whichever is more restrictive.",
+          t[108],
+          t[109],
+          t[110],
+          t[111],
         ],
       },
       {
-        heading: "Reject & Rework Criteria",
+        heading: t[112],
         body: [
-          "Any lens outside ANSI tolerance is rejected — no exceptions, no 'close enough'.",
-          "Cosmetic defects in the central 30 mm optical zone are always rejected; peripheral defects are evaluated case-by-case.",
-          "Rejected lenses are logged with the failure reason to drive continuous improvement in upstream processes.",
+          t[113],
+          t[114],
+          t[115],
         ],
       },
     ],
@@ -288,42 +292,42 @@ const SECTIONS: Section[] = [
   {
     id: "dispatch",
     icon: <Truck className="h-5 w-5" />,
-    label: "Dispatch & Tracking",
-    title: "Dispatch & Tracking",
+    label: t[116],
+    title: t[117],
     intro:
-      "Once QC is passed, lenses are packaged and dispatched. Tracking keeps you informed from lab to your dispensing table.",
+      t[118],
     cards: [
       {
-        heading: "Packaging",
+        heading: t[119],
         body: [
-          "Edged lenses are mounted in the patient's frame — the frame is cleaned, adjusted, and placed in a protective case.",
-          "Uncut lenses are individually enveloped with Rx labels, separated by foam dividers to prevent surface contact.",
-          "Fragile items (glass lenses, rimless assemblies) receive additional cushioning and 'Fragile' labelling.",
+          t[120],
+          t[121],
+          t[122],
         ],
       },
       {
-        heading: "Carrier Handoff",
+        heading: t[123],
         body: [
-          "Standard shipping: next-business-day regional courier for most metro areas.",
-          "Rush/same-day: available for an additional fee — orders must be submitted and approved before the daily cut-off.",
-          "Bulk shipments: weekly consolidated boxes for high-volume accounts reduce per-unit freight costs.",
+          t[124],
+          t[125],
+          t[126],
         ],
       },
       {
-        heading: "Order Tracking Events",
+        heading: t[127],
         body: [
-          "Order received → Rx verified → In surfacing → In coating → In edging → QC passed → Dispatched → Delivered.",
-          "Each status change triggers a notification so you can give patients accurate ETAs.",
-          "Holds or issues are flagged with the reason and required action — respond via the order portal to minimise delay.",
+          t[128],
+          t[129],
+          t[130],
         ],
       },
       {
-        heading: "Delivery SLAs",
+        heading: t[131],
         body: [
-          "Standard single-vision stock lens: same day or next business day.",
-          "Standard single-vision Rx (surfaced): 2–3 business days.",
-          "Progressive freeform Rx: 3–5 business days depending on design and coating.",
-          "Specialty (prism, slab-off, photochromic PAL): 5–7 business days — plan ahead and set patient expectations.",
+          t[132],
+          t[133],
+          t[134],
+          t[135],
         ],
       },
     ],
@@ -331,45 +335,45 @@ const SECTIONS: Section[] = [
   {
     id: "turnaround",
     icon: <Clock className="h-5 w-5" />,
-    label: "Turnaround Times",
-    title: "Turnaround Times & Expediting",
+    label: t[136],
+    title: t[137],
     intro:
-      "Understanding what drives turnaround helps you set accurate expectations with patients and identify opportunities to speed things up.",
+      t[138],
     cards: [
       {
-        heading: "Standard Timelines",
+        heading: t[139],
         body: [
-          "Stock SV (uncut or edged): 0–1 business day — fastest option for simple Rx.",
-          "Surfaced SV with AR: 2–3 business days.",
-          "Freeform progressive with premium AR: 3–5 business days.",
-          "Specialty lenses (high-wrap, prism, photochromic progressive): 5–7+ business days.",
+          t[140],
+          t[141],
+          t[142],
+          t[143],
         ],
       },
       {
-        heading: "What Causes Delays",
+        heading: t[144],
         body: [
-          "Order holds: missing data, illegible Rx, or out-of-range parameters needing doctor confirmation.",
-          "Blank availability: unusual powers or rare base curves may require special-order blanks (add 1–3 days).",
-          "Coating batch scheduling: some coatings run on specific days — orders arriving after the batch start wait for the next run.",
-          "Remake cycles: a QC failure triggers a full resurface-coat-edge cycle, effectively doubling the timeline.",
+          t[145],
+          t[146],
+          t[147],
+          t[148],
         ],
       },
       {
-        heading: "How to Expedite",
+        heading: t[149],
         body: [
-          "Submit complete, validated digital orders via our Rx order form — eliminates the #1 delay (holds).",
-          "Request rush processing at order entry — the lab prioritises the job through each station.",
-          "Attach a trace file with every edged order — avoids waiting for frame arrival or manual tracing.",
-          "Keep common Rx ranges in stock (SV 1.50, 1.60) for same-day dispense on walk-in patients.",
+          t[150],
+          t[151],
+          t[152],
+          t[153],
         ],
       },
       {
-        heading: "Setting Patient Expectations",
+        heading: t[154],
         body: [
-          "Always quote the standard timeline plus one buffer day — under-promise, over-deliver.",
-          "For complex orders, explain the coating or specialty process so the patient understands the value of the wait.",
-          "Offer a temporary pair or adjustment of the old pair if the new order will take more than 5 days.",
-          "Send a notification (call, SMS, or email) as soon as the job is received — patients appreciate proactive communication.",
+          t[155],
+          t[156],
+          t[157],
+          t[158],
         ],
       },
     ],
@@ -380,7 +384,8 @@ const SECTIONS: Section[] = [
 /*  Page component                                                     */
 /* ------------------------------------------------------------------ */
 
-const LabProcessOverviewPage = () => {
+export const LabProcessOverviewContent = ({ t }: { t: string[] }) => {
+  const SECTIONS = buildSections(t);
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -391,20 +396,20 @@ const LabProcessOverviewPage = () => {
           <div className="rounded-2xl border border-border bg-card p-8 md:p-10">
             <Badge variant="secondary" className="mb-3">
               <BookOpen className="mr-1.5 h-3 w-3" />
-              Technical Resources
+              {t[159]}
             </Badge>
             <h1 className="text-4xl font-bold tracking-tight text-foreground">
-              Lab Process Overview
+              {t[160]}
             </h1>
             <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-              A step-by-step guide through the optical lens manufacturing lifecycle — from order entry and Rx verification through surfacing, coating, edging, quality control, and dispatch.
+              {t[161]}
             </p>
           </div>
 
           {/* Jump nav */}
           <nav className="mt-8 rounded-xl border border-border bg-card p-5" aria-label="Page sections">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Jump to section
+              {t[162]}
             </p>
             <div className="flex flex-wrap gap-2">
               {SECTIONS.map((s) => (
@@ -431,7 +436,7 @@ const LabProcessOverviewPage = () => {
                   </span>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Part {sIdx + 1} of {SECTIONS.length}
+                      {t[163]}{sIdx + 1}{t[164]}{SECTIONS.length}
                     </p>
                     <h2 className="text-2xl font-bold text-foreground">
                       {section.title}
@@ -478,7 +483,7 @@ const LabProcessOverviewPage = () => {
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             >
               <ArrowUp className="mr-1.5 h-4 w-4" />
-              Back to top
+              {t[165]}
             </Button>
           </div>
         </div>
@@ -488,5 +493,9 @@ const LabProcessOverviewPage = () => {
     </div>
   );
 };
+
+const LabProcessOverviewPage = () => (
+  <GatedGuide slug="lab-process-overview">{(t) => <LabProcessOverviewContent t={t} />}</GatedGuide>
+);
 
 export default LabProcessOverviewPage;

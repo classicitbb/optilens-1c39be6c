@@ -1,5 +1,9 @@
 # Frontend Bug Reports
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+Fixed: the text of the three sign-in-only technical guides was readable without signing in, from the page files and the public search index. Fixed for store, pricelist and variant items: checkout trusted the unit price sent by the browser. Open: Rx job totals are still the sum of line prices sent to `save_rx_order`; `/optical-retail-websites` is sign-in gated with its text in the page file; `place_customer_order` with no item list creates an empty order and clears the cart.
+
 ## Walk-in payments: selected B layout — 2026-11-26
 
 The actual admin page now opens New payment in a compact modal with one form surface, four selectable collection methods and one explicit submit action. Optional fields collapse under More details. The register fills the available shell height; only the record viewport scrolls, with sticky headings and right-side actions. Customer, email, order reference, amount, method, status, dates, matching, reason and payment reference have separate compact columns. Existing staff access, signing, send, cash and settlement handlers remain in use. Reads now include all origins, including cash and direct card, limited to the latest 100 records and labelled as such. Receipt buttons open the existing settled receipt. Match payments opens the existing matching tool. No persistent drafts, email-delivery repairs, schema, auth changes or deployment are included.

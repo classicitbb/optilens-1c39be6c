@@ -1,5 +1,9 @@
 # Automation Bug Reports
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+The public search index generator indexed three sign-in-only guides because it follows every route in `PublicRoutes.tsx`, including those wrapped in the sign-in check. Those routes are now skipped explicitly.
+
 ## 2026-11-26 — Dependency security maintenance (local)
 
 The dependency audit previously treated devOptional packages as confirmed runtime dependencies. Explicit optional/development/unknown labels correct triage without excluding vulnerabilities or changing severity enforcement.

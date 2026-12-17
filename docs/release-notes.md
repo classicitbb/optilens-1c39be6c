@@ -2,6 +2,12 @@
 
 Summarized release outcomes for each major date-stamped update.
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+### Release Notes
+- Checkout refuses a customer cart line priced below the price the system itself quotes that customer. Staff orders are unaffected.
+- The three sign-in-only technical guides read their text after sign-in; the text is no longer part of the public site files.
+
 ## 2026-11-27 — Compact walk-in payment register
 
 ### Release Notes

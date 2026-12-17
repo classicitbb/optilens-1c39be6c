@@ -1,4 +1,8 @@
+// The text of this sign-in-only guide is not kept in this file. It is stored in the
+// gated_guide_content table (slug "lens-ordering-tips") and read after sign-in, so it is never
+// part of the public site files. t[n] is the nth string of that record.
 import Header from "@/components/Header";
+import GatedGuide from "@/components/GatedGuide";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,48 +34,48 @@ type Section = {
   cards: { heading: string; body: string[] }[];
 };
 
-const SECTIONS: Section[] = [
+const buildSections = (t: string[]): Section[] => [
   {
     id: "complete-rx",
     icon: <FileText className="h-5 w-5" />,
-    label: "The Complete Rx",
-    title: "Submitting a Complete Rx",
+    label: t[0],
+    title: t[1],
     intro:
-      "An incomplete or ambiguous Rx is the single biggest cause of order holds. A few extra seconds at submission saves days of back-and-forth.",
+      t[2],
     cards: [
       {
-        heading: "Monocular PDs",
+        heading: t[3],
         body: [
-          "Always measure and submit monocular PDs — never just binocular. A 1 mm error per eye induces unwanted prism, especially in high Rx.",
-          "Use a digital pupillometer when available; manual PD sticks are acceptable but require careful technique.",
-          "Record distance PD and, for multifocals, near PD separately — the inset differs by design and add power.",
+          t[4],
+          t[5],
+          t[6],
         ],
       },
       {
-        heading: "Seg Height & Fitting Cross",
+        heading: t[7],
         body: [
-          "Measure from the lowest point of the lens (inside the frame groove) to the pupil centre — not the frame rim.",
-          "For progressives, the fitting cross height is provided by the manufacturer's fitting chart — it is not the same as seg height on a flat-top bifocal.",
-          "Always note whether the measurement is seg height or fitting height — the lab needs to know which reference point you used.",
+          t[8],
+          t[9],
+          t[10],
         ],
       },
       {
-        heading: "Optical Centre & Prism",
+        heading: t[11],
         body: [
-          "For single-vision distance lenses, the OC should align with the pupil centre at distance gaze.",
-          "Prescribed prism: specify the amount in prism dioptres (Δ) and the base direction (BU, BD, BI, BO) per eye.",
-          "Compound prism (e.g., 2Δ BI and 1Δ BU on the same eye) — write both components clearly, not as a single resultant.",
+          t[12],
+          t[13],
+          t[14],
         ],
       },
       {
-        heading: "Rx Checklist",
+        heading: t[15],
         body: [
-          "☑ Sphere, cylinder, axis — both eyes.",
-          "☑ Add power (if multifocal).",
-          "☑ Prism and base direction (if prescribed).",
-          "☑ Monocular PDs (distance and near).",
-          "☑ Fitting/seg height per the chosen frame.",
-          "☑ Doctor name, date, and patient name.",
+          t[16],
+          t[17],
+          t[18],
+          t[19],
+          t[20],
+          t[21],
         ],
       },
     ],
@@ -79,42 +83,42 @@ const SECTIONS: Section[] = [
   {
     id: "frame-data",
     icon: <Frame className="h-5 w-5" />,
-    label: "Frame Data",
-    title: "Providing Accurate Frame Data",
+    label: t[22],
+    title: t[23],
     intro:
-      "The lab needs to know the shape and size of the frame to edge lenses correctly. Missing or wrong frame data is the second most common hold reason.",
+      t[24],
     cards: [
       {
-        heading: "Key Dimensions",
+        heading: t[25],
         body: [
-          "A (eye size): horizontal width of the lens opening in mm.",
-          "B (vertical depth): vertical height of the lens opening — critical for progressive corridor selection.",
-          "DBL (bridge): distance between lenses at the bridge; affects frame PD.",
-          "ED (effective diameter): the longest diagonal of the lens shape — determines minimum blank size.",
+          t[26],
+          t[27],
+          t[28],
+          t[29],
         ],
       },
       {
-        heading: "Trace Files vs. Manual Entry",
+        heading: t[30],
         body: [
-          "Trace files (.OMA or .VCA) captured by a frame tracer provide the exact lens shape digitally — always preferred.",
-          "If no tracer is available, send the frame to the lab — but this adds shipping time and cost (see our Tracing & Cutting Guide).",
-          "Manual entry of A/B/DBL is a last resort — it gives the lab a rectangle, not the true shape, increasing edge thickness and reducing accuracy.",
+          t[31],
+          t[32],
+          t[33],
         ],
       },
       {
-        heading: "Frame Brand & Model Lookup",
+        heading: t[34],
         body: [
-          "Many edgers maintain a frame shape library — provide the exact brand, model, and colour code so the lab can look up the trace.",
-          "If the frame is not in the library, a physical trace or shipped frame is required.",
-          "New frame releases may not be in the library yet — plan for trace capture on launch-day orders.",
+          t[35],
+          t[36],
+          t[37],
         ],
       },
       {
-        heading: "When to Ship the Frame",
+        heading: t[38],
         body: [
-          "Drill-mount and rimless frames almost always need to be shipped for precise hole placement.",
-          "Semi-rimless (nylon cord) frames with non-standard groove profiles benefit from physical fitting.",
-          "Consider investing in a remote tracer to eliminate frame shipping entirely — payback in 2–5 months.",
+          t[39],
+          t[40],
+          t[41],
         ],
       },
     ],
@@ -122,41 +126,41 @@ const SECTIONS: Section[] = [
   {
     id: "material-selection",
     icon: <Gem className="h-5 w-5" />,
-    label: "Material & Index",
-    title: "Material & Index Selection",
+    label: t[42],
+    title: t[43],
     intro:
-      "Choosing the right lens material balances thickness, weight, optics (Abbe value), impact resistance, and cost. Here's how to match material to the patient's Rx and lifestyle.",
+      t[44],
     cards: [
       {
-        heading: "CR-39 (1.50 Index)",
+        heading: t[45],
         body: [
-          "Best Abbe value (58) among plastic materials — sharpest optics with minimal chromatic aberration.",
-          "Ideal for low-to-moderate Rx (−4.00 to +2.00) where thickness is acceptable.",
-          "Lightweight, easy to tint, and the most affordable lens material.",
+          t[46],
+          t[47],
+          t[48],
         ],
       },
       {
-        heading: "Mid-Index (1.56 / 1.60)",
+        heading: t[49],
         body: [
-          "1.56: a cost-effective step up from CR-39 — 15 % thinner, Abbe ~42. Good for mid-range Rx.",
-          "1.60: 25 % thinner than 1.50 — recommended starting point for Rx beyond ±3.00 D. Abbe ~36.",
-          "Both accept AR and hard coat well; 1.60 is the sweet spot of value vs. cosmetics for most wearers.",
+          t[50],
+          t[51],
+          t[52],
         ],
       },
       {
-        heading: "High-Index (1.67 / 1.74)",
+        heading: t[53],
         body: [
-          "1.67: 35 % thinner than 1.50 — strong choice for Rx ±5.00 to ±8.00 D. Abbe ~32.",
-          "1.74: the thinnest plastic lens available — 45 % thinner than 1.50 for the highest prescriptions. Abbe ~33.",
-          "Both require premium AR coating to manage higher surface reflections inherent to high-index materials.",
+          t[54],
+          t[55],
+          t[56],
         ],
       },
       {
-        heading: "Polycarbonate & Trivex",
+        heading: t[57],
         body: [
-          "Polycarbonate (1.59): impact-resistant, lightweight — mandatory for children, safety, and sport eyewear. Abbe ~30.",
-          "Trivex (1.53): similar impact resistance to poly but with superior Abbe (43–45) and easier processing.",
-          "Choose Trivex over poly when optics and drill-mount flexibility matter; choose poly when cost or mandatory safety standards drive the decision.",
+          t[58],
+          t[59],
+          t[60],
         ],
       },
     ],
@@ -164,42 +168,42 @@ const SECTIONS: Section[] = [
   {
     id: "coatings-addons",
     icon: <Layers className="h-5 w-5" />,
-    label: "Coatings & Add-ons",
-    title: "Coating & Add-on Stacking",
+    label: t[61],
+    title: t[62],
     intro:
-      "Coatings and add-ons are applied in a specific sequence. Understanding the stack helps you recommend compatible combinations and avoid conflicts.",
+      t[63],
     cards: [
       {
-        heading: "The Coating Stack (Bottom to Top)",
+        heading: t[64],
         body: [
-          "1. Hard coat — applied directly to the lens surface for scratch resistance.",
-          "2. Anti-reflective (AR) layers — vacuum-deposited metal oxide films that reduce glare.",
-          "3. Hydrophobic/oleophobic top coat — repels water and fingerprints.",
-          "Each layer bonds to the one below it — skipping a layer (e.g., AR without hard coat) is possible but reduces durability.",
+          t[65],
+          t[66],
+          t[67],
+          t[68],
         ],
       },
       {
-        heading: "Tint & Mirror Compatibility",
+        heading: t[69],
         body: [
-          "Solid and gradient tints are applied before AR coating — the dye is absorbed into the lens material.",
-          "Mirror coatings are part of the vacuum deposition process, applied after the AR stack.",
-          "Photochromic + mirror: possible but the mirror may mask the photochromic transition — discuss cosmetics with the patient.",
+          t[70],
+          t[71],
+          t[72],
         ],
       },
       {
-        heading: "Blue-Light Filters",
+        heading: t[73],
         body: [
-          "In-mass blue filter: embedded in the lens material during manufacturing — no surface effect, slight cosmetic tint.",
-          "Blue-reflective AR: reflects a portion of blue light at the coating level — produces a visible blue/purple residual reflection.",
-          "Both approaches are available; in-mass provides more consistent filtering; blue AR is compatible with clear cosmetics.",
+          t[74],
+          t[75],
+          t[76],
         ],
       },
       {
-        heading: "Ordering Tips",
+        heading: t[77],
         body: [
-          "Specify every add-on explicitly — don't assume the lab will include hard coat with AR (some do, some don't).",
-          "UV protection is built into polycarbonate, Trivex, and most high-index materials — adding a UV coating on these is redundant.",
-          "Anti-fog coatings are a separate treatment — they cannot be combined with standard hydrophobic top coats.",
+          t[78],
+          t[79],
+          t[80],
         ],
       },
     ],
@@ -207,41 +211,41 @@ const SECTIONS: Section[] = [
   {
     id: "special-orders",
     icon: <Star className="h-5 w-5" />,
-    label: "Special Orders",
-    title: "Special & Complex Orders",
+    label: t[81],
+    title: t[82],
     intro:
-      "Some prescriptions and frame types require extra attention. Flagging these correctly at order entry prevents errors and sets realistic timelines.",
+      t[83],
     cards: [
       {
-        heading: "Prescribed Prism",
+        heading: t[84],
         body: [
-          "Always specify prism per eye — amount in Δ and base direction (BU/BD/BI/BO).",
-          "Fresnel prism press-on is a temporary solution for trial — permanent ground-in prism is preferred for long-term wear.",
-          "High prism (> 5Δ) may require splitting between eyes or using slab-off to balance thickness.",
+          t[85],
+          t[86],
+          t[87],
         ],
       },
       {
-        heading: "Slab-Off (Bicentric Grind)",
+        heading: t[88],
         body: [
-          "Used when anisometropia (Rx difference between eyes) exceeds ~1.50 D in the vertical meridian.",
-          "Eliminates differential prismatic effect at the reading level that causes vertical diplopia.",
-          "Always applied to the more minus (or less plus) lens — specify on the order or let the lab calculate.",
+          t[89],
+          t[90],
+          t[91],
         ],
       },
       {
-        heading: "Wrap & Sport Frames",
+        heading: t[92],
         body: [
-          "High-wrap frames (> 15° face-form angle) require compensated Rx to avoid power errors at the periphery.",
-          "Specify the frame wrap angle on the order — the lab applies a compensated curve calculation.",
-          "Material choice: polycarbonate or Trivex for impact safety; avoid glass and standard CR-39 in sport applications.",
+          t[93],
+          t[94],
+          t[95],
         ],
       },
       {
-        heading: "Double-Segment & Executive Bifocals",
+        heading: t[96],
         body: [
-          "Double-segment (D-seg) bifocals: reading segment at top and bottom for overhead and downward gaze (e.g., electricians, mechanics).",
-          "Executive bifocals: full-width reading segment — maximum near field but noticeable image jump.",
-          "Both are special-order items with longer turnaround — allow 5–7 business days.",
+          t[97],
+          t[98],
+          t[99],
         ],
       },
     ],
@@ -249,46 +253,46 @@ const SECTIONS: Section[] = [
   {
     id: "common-mistakes",
     icon: <AlertOctagon className="h-5 w-5" />,
-    label: "Common Mistakes",
-    title: "Top 10 Order Hold Reasons & How to Avoid Them",
+    label: t[100],
+    title: t[101],
     intro:
-      "These are the most frequent reasons orders are placed on hold. Eliminating them from your workflow dramatically improves turnaround and patient satisfaction.",
+      t[102],
     cards: [
       {
-        heading: "Holds 1–5",
+        heading: t[103],
         body: [
-          "1. Missing axis — always include axis when cylinder is present, even if cylinder is low.",
-          "2. No seg/fitting height — measure for every progressive and bifocal order, every time.",
-          "3. No frame trace or dimensions — attach .OMA/.VCA or ship the frame.",
-          "4. Illegible handwriting — use digital ordering or print clearly on the Rx form.",
-          "5. PD out of plausible range — double-check monocular PDs before submitting.",
+          t[104],
+          t[105],
+          t[106],
+          t[107],
+          t[108],
         ],
       },
       {
-        heading: "Holds 6–10",
+        heading: t[109],
         body: [
-          "6. Wrong lens design specified — verify the patient's Rx type matches the lens ordered (SV vs. PAL vs. bifocal).",
-          "7. Frame too small for Rx — high-minus lenses need adequate A-size to avoid thick edges; high-plus needs small frames.",
-          "8. Coating conflict — e.g., ordering anti-fog with hydrophobic top coat (incompatible).",
-          "9. Expired Rx — most jurisdictions require Rx to be ≤ 2 years old; the lab will flag expired dates.",
-          "10. Missing doctor/practice information — required for liability and record-keeping.",
+          t[110],
+          t[111],
+          t[112],
+          t[113],
+          t[114],
         ],
       },
       {
-        heading: "Prevention Strategies",
+        heading: t[115],
         body: [
-          "Use our Rx order form's built-in validation — it catches most of these errors before submission.",
-          "Create an internal checklist (laminated card at the PD ruler station) for the dispensing team.",
-          "Review every order once more before pressing 'Submit' — a 30-second review saves 2 days of hold time.",
+          t[116],
+          t[117],
+          t[118],
         ],
       },
       {
-        heading: "What Happens When an Order is Held",
+        heading: t[119],
         body: [
-          "The lab sends a hold notification via the order portal, email, or phone call specifying the issue.",
-          "The order does not enter production until the issue is resolved — the clock stops.",
-          "Respond to holds as quickly as possible — most labs process the resolution within hours of receiving your reply.",
-          "Repeated holds on the same issue type may trigger a courtesy training call from the lab rep.",
+          t[120],
+          t[121],
+          t[122],
+          t[123],
         ],
       },
     ],
@@ -296,43 +300,43 @@ const SECTIONS: Section[] = [
   {
     id: "digital-ordering",
     icon: <Monitor className="h-5 w-5" />,
-    label: "Digital Ordering",
-    title: "Digital Ordering via Our Rx Order Form",
+    label: t[124],
+    title: t[125],
     intro:
-      "Our native Rx order form is our recommended digital ordering platform. It validates data as you enter it, attaches trace files, and provides order tracking with faster, more reliable updates than our legacy LabLink integration, which it is replacing.",
+      t[126],
     cards: [
       {
-        heading: "Getting Started",
+        heading: t[127],
         body: [
-          "Sign in to your account and open the Rx order form — no separate app or account request required.",
-          "Use the browser version; it connects to the same account and order history as the rest of your portal.",
-          "Attach your frame trace file directly on the order form for automatic sizing.",
+          t[128],
+          t[129],
+          t[130],
         ],
       },
       {
-        heading: "Step-by-Step Order Entry",
+        heading: t[131],
         body: [
-          "1. Select patient (or create new) → Enter Rx → System validates sphere/cyl/axis/add.",
-          "2. Choose lens design and material → System checks blank availability.",
-          "3. Add coatings and add-ons → System flags incompatible combinations.",
-          "4. Attach trace file or select frame from library → System calculates minimum blank size.",
-          "5. Review summary → Submit → Receive your confirmation number right away.",
+          t[132],
+          t[133],
+          t[134],
+          t[135],
+          t[136],
         ],
       },
       {
-        heading: "Template & Reorder",
+        heading: t[137],
         body: [
-          "Save frequently used Rx + lens + coating combinations as templates — one click to reorder.",
-          "Reorder from history: pull up any past order, modify if needed, and resubmit.",
-          "Templates reduce order entry time from ~3 minutes to under 30 seconds.",
+          t[138],
+          t[139],
+          t[140],
         ],
       },
       {
-        heading: "Tracking & Notifications",
+        heading: t[141],
         body: [
-          "Status updates as your order moves through production: received → verified → surfacing → coating → edging → QC → shipped → delivered.",
-          "Email alerts for status changes — configure per user in your account settings.",
-          "Download invoices and delivery notes directly from the order detail screen.",
+          t[142],
+          t[143],
+          t[144],
         ],
       },
     ],
@@ -340,44 +344,44 @@ const SECTIONS: Section[] = [
   {
     id: "turnaround",
     icon: <Clock className="h-5 w-5" />,
-    label: "Turnaround",
-    title: "Turnaround Expectations",
+    label: t[145],
+    title: t[146],
     intro:
-      "Knowing standard timelines helps you set patient expectations accurately and identify when an order is genuinely delayed vs. on track.",
+      t[147],
     cards: [
       {
-        heading: "Stock Lenses",
+        heading: t[148],
         body: [
-          "Uncut stock SV: same day or next business day — the lens is pulled from inventory and shipped.",
-          "Edged stock SV (trace attached): 1 business day — edge and ship.",
-          "Stock availability depends on the Rx range and material — check the live stock indicator on the Rx order form before ordering.",
+          t[149],
+          t[150],
+          t[151],
         ],
       },
       {
-        heading: "Rx (Surfaced) Lenses",
+        heading: t[152],
         body: [
-          "Single-vision Rx with hard coat: 2 business days.",
-          "Single-vision Rx with AR: 2–3 business days (coating adds ~1 day).",
-          "Progressive freeform with premium AR: 3–5 business days.",
-          "Add 1–2 days for photochromic, polarised, or specialty tints.",
+          t[153],
+          t[154],
+          t[155],
+          t[156],
         ],
       },
       {
-        heading: "Special & Complex Orders",
+        heading: t[157],
         body: [
-          "Prism > 3Δ, slab-off, or lenticular: 5–7 business days.",
-          "Double-segment, executive bifocal: 5–7 business days.",
-          "High-wrap sport Rx with compensated curve: 4–6 business days.",
-          "Out-of-range Rx requiring special-order blanks: add 2–5 days for blank procurement.",
+          t[158],
+          t[159],
+          t[160],
+          t[161],
         ],
       },
       {
-        heading: "When to Call Ahead",
+        heading: t[162],
         body: [
-          "Unusual Rx combinations (e.g., high plus with high cyl and prism) — confirm blank availability before promising a date.",
-          "Rush orders — contact the lab before submitting to ensure capacity; rush fees may apply.",
-          "First-time frame models — verify the trace is in the library or plan to ship the frame.",
-          "Large batch orders (5+ pairs) — coordinate with the lab to avoid bottlenecks in surfacing and coating.",
+          t[163],
+          t[164],
+          t[165],
+          t[166],
         ],
       },
     ],
@@ -388,7 +392,8 @@ const SECTIONS: Section[] = [
 /*  Page component                                                     */
 /* ------------------------------------------------------------------ */
 
-const LensOrderingTipsPage = () => {
+export const LensOrderingTipsContent = ({ t }: { t: string[] }) => {
+  const SECTIONS = buildSections(t);
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -399,20 +404,20 @@ const LensOrderingTipsPage = () => {
           <div className="rounded-2xl border border-border bg-card p-8 md:p-10">
             <Badge variant="secondary" className="mb-3">
               <BookOpen className="mr-1.5 h-3 w-3" />
-              Technical Resources
+              {t[167]}
             </Badge>
             <h1 className="text-4xl font-bold tracking-tight text-foreground">
-              Lens Ordering Tips
+              {t[168]}
             </h1>
             <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-              A practical guide to submitting clean, complete lens orders — covering Rx accuracy, frame data, material selection, coating stacking, special orders, and avoiding the most common hold reasons.
+              {t[169]}
             </p>
           </div>
 
           {/* Jump nav */}
           <nav className="mt-8 rounded-xl border border-border bg-card p-5" aria-label="Page sections">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Jump to section
+              {t[170]}
             </p>
             <div className="flex flex-wrap gap-2">
               {SECTIONS.map((s) => (
@@ -439,7 +444,7 @@ const LensOrderingTipsPage = () => {
                   </span>
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Part {sIdx + 1} of {SECTIONS.length}
+                      {t[171]}{sIdx + 1}{t[172]}{SECTIONS.length}
                     </p>
                     <h2 className="text-2xl font-bold text-foreground">
                       {section.title}
@@ -486,7 +491,7 @@ const LensOrderingTipsPage = () => {
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             >
               <ArrowUp className="mr-1.5 h-4 w-4" />
-              Back to top
+              {t[173]}
             </Button>
           </div>
         </div>
@@ -496,5 +501,9 @@ const LensOrderingTipsPage = () => {
     </div>
   );
 };
+
+const LensOrderingTipsPage = () => (
+  <GatedGuide slug="lens-ordering-tips">{(t) => <LensOrderingTipsContent t={t} />}</GatedGuide>
+);
 
 export default LensOrderingTipsPage;

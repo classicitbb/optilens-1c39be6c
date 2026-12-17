@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+### Release Notes
+
+- Checkout refuses a customer cart line priced below the price the system itself quotes that customer. Staff orders are unaffected.
+- The three sign-in-only technical guides read their text after sign-in; the text is no longer part of the public site files. The pages look the same.
+
+### Technical Changelog
+
+- `place_customer_order` calls `_checkout_validate_item_prices` before any write (migrations `20261217230000`, `20261217231000`); `place_customer_order_v2` is closed to browsers.
+- Added `gated_guide_content` (signed-in read only, migration `20261217233000`) and `src/components/GatedGuide.tsx`; the tracing/cutting, lab process and lens ordering pages hold layout only and are skipped by `scripts/generate_public_content_index.mjs`.
+- Not covered: Rx job totals still come from line prices sent to `save_rx_order`.
+
 ## 2026-11-27 — Compact walk-in payment register
 
 ### Release Notes

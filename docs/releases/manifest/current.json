@@ -1,22 +1,22 @@
 {
-  "semanticVersion": "0.40.0",
-  "sourceEntry": "2026-11-27 — Compact walk-in payment register",
-  "releaseDateTimeUtc": "2026-11-27T00:00:00.000Z",
+  "semanticVersion": "0.41.0",
+  "sourceEntry": "2026-12-17 — Checkout price check and sign-in-only guide text",
+  "releaseDateTimeUtc": "2026-12-17T00:00:00.000Z",
   "environment": "production",
   "releaseSummary": [
-    "Walk-in payments opens on a compact register with separate detail columns, fixed filters and scrolling confined to the records panel.",
-    "New payment opens a refined popup with optional details and one explicit action for the selected payment method. Cash and card receipts appear in the register."
+    "Checkout refuses a customer cart line priced below the price the system itself quotes that customer. Staff orders are unaffected.",
+    "The three sign-in-only technical guides read their text after sign-in; the text is no longer part of the public site files."
   ],
   "moduleImpact": [
     {
-      "module": "src/pages/admin",
+      "module": "src/components/GatedGuide.tsx",
       "impact": "medium",
-      "notes": "Updated as part of Compact walk-in payment register."
+      "notes": "Updated as part of Checkout price check and sign-in-only guide text."
     },
     {
-      "module": "src/features/admin",
+      "module": "scripts/generate_public_content_index.mjs",
       "impact": "medium",
-      "notes": "Updated as part of Compact walk-in payment register."
+      "notes": "Updated as part of Checkout price check and sign-in-only guide text."
     }
   ],
   "migrationNotes": [

@@ -26,6 +26,10 @@ const SKIP_PATHS = new Set([
   "/assistant/window", // assistant chrome, no content
   "/me", // staff self-service, signed-in only
   "/connect/:slug", // per-record card, content is DB-driven
+  // Sign-in-only guides: their text is stored in the database, never published.
+  "/professionals/tracing-cutting-guide",
+  "/professionals/lab-process-overview",
+  "/professionals/lens-ordering-tips",
 ]);
 
 /** Never index anything under these prefixes, whatever the router says. */

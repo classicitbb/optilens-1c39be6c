@@ -5761,6 +5761,25 @@ export type Database = {
         }
         Relationships: []
       }
+      gated_guide_content: {
+        Row: {
+          slug: string
+          strings: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          slug: string
+          strings: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          slug?: string
+          strings?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gatekeeper_contract_secrets: {
         Row: {
           contract_id: string
@@ -17941,12 +17960,21 @@ export type Database = {
       }
     }
     Functions: {
+      _checkout_price_floors: { Args: { p_user_id: string }; Returns: Json }
+      _checkout_validate_item_prices: {
+        Args: { p_items: Json; p_user_id: string }
+        Returns: undefined
+      }
       _price_stock_order_items: {
         Args: { p_items: Json; p_pricelist_version_id: number }
         Returns: {
           order_total: number
           priced_items: Json
         }[]
+      }
+      _store_cart_product_id: {
+        Args: { p_product_id: string; p_product_type: string }
+        Returns: number
       }
       add_variant_items_to_cart: {
         Args: { p_items: Json; p_target_user_id?: string }

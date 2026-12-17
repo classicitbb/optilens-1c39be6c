@@ -113,6 +113,27 @@
       "when": 1796990923676,
       "tag": "0015_customers_archive_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797547512029,
+      "tag": "0016_checkout_server_price_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797547675844,
+      "tag": "0017_place_customer_order_server_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797547951823,
+      "tag": "0018_gated_guide_content",
+      "breakpoints": true
     }
   ]
 }

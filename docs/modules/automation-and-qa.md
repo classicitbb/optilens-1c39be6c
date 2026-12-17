@@ -1,5 +1,9 @@
 # Automation and QA Module Docs
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+`scripts/generate_public_content_index.mjs` skips the three sign-in-only guide routes. `src/tests/unit/gatedGuides.unit.test.ts` fails if guide text returns to those page files or the index; `src/tests/unit/checkoutServerPrices.unit.test.ts` checks the order routine validates prices before its first write.
+
 ## 2026-11-26 — Dependency security maintenance (local)
 
 The dependency audit uses scripts/dependency-audit-scope.mjs for lockfile classification. Optional-or-dev is not proof of deployed use. High/critical findings continue to fail for every scope; unit tests exercise the CLI failure gate with synthetic advisory output.

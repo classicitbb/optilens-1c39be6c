@@ -1,5 +1,9 @@
 # Developer Workflow Help
 
+## 2026-12-17 — Checkout price check and sign-in-only guide text
+
+After adding a sign-in-only page whose text must stay private, add its route to `SKIP_PATHS` in `scripts/generate_public_content_index.mjs` and run `npm run search:index`. A new way of pricing a cart item must be added to `_checkout_price_floors`, or checkout will refuse the line for customers.
+
 ## 2026-11-26 — Dependency security maintenance (local)
 
 Use npm ci, npm run security:audit and npx vitest run --coverage=false src/tests/unit/dependencyAuditScope.test.ts to verify the patched dependency tree and severity gate. npm overrides do not control independently resolved hosted Deno dependencies.

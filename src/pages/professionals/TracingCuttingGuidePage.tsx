@@ -1,4 +1,8 @@
+// The text of this sign-in-only guide is not kept in this file. It is stored in the
+// gated_guide_content table (slug "tracing-cutting-guide") and read after sign-in, so it is never
+// part of the public site files. t[n] is the nth string of that record.
 import Header from "@/components/Header";
+import GatedGuide from "@/components/GatedGuide";
 import ContactAssistantButton from "@/components/assistant/ContactAssistantButton";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,17 +24,18 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
-const SECTIONS = [
-  { id: "the-problem", label: "The Shipping Problem", icon: <Truck className="h-4 w-4" /> },
-  { id: "remote-tracing", label: "Remote Tracing", icon: <ScanLine className="h-4 w-4" /> },
-  { id: "order-paths", label: "Uncut vs. Edged", icon: <Scissors className="h-4 w-4" /> },
-  { id: "roi", label: "Cost & ROI", icon: <DollarSign className="h-4 w-4" /> },
-  { id: "best-practices", label: "Tracing Best Practices", icon: <CheckCircle2 className="h-4 w-4" /> },
-  { id: "file-formats", label: "File Formats", icon: <Monitor className="h-4 w-4" /> },
-  { id: "getting-started", label: "Getting Started", icon: <Package className="h-4 w-4" /> },
+const buildSections = (t: string[]) => [
+  { id: "the-problem", label: t[0], icon: <Truck className="h-4 w-4" /> },
+  { id: "remote-tracing", label: t[1], icon: <ScanLine className="h-4 w-4" /> },
+  { id: "order-paths", label: t[2], icon: <Scissors className="h-4 w-4" /> },
+  { id: "roi", label: t[3], icon: <DollarSign className="h-4 w-4" /> },
+  { id: "best-practices", label: t[4], icon: <CheckCircle2 className="h-4 w-4" /> },
+  { id: "file-formats", label: t[5], icon: <Monitor className="h-4 w-4" /> },
+  { id: "getting-started", label: t[6], icon: <Package className="h-4 w-4" /> },
 ];
 
-const TracingCuttingGuidePage = () => {
+export const TracingCuttingGuideContent = ({ t }: { t: string[] }) => {
+  const SECTIONS = buildSections(t);
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
@@ -46,13 +51,12 @@ const TracingCuttingGuidePage = () => {
       <main id="main-content" className="pb-20 pt-24">
         {/* Hero */}
         <section className="container mx-auto max-w-6xl px-4 lg:px-8">
-          <p className="text-sm font-semibold uppercase tracking-wider text-accent">Technical Resources</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-accent">{t[7]}</p>
           <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-            Tracing & Cutting Guide
+            {t[8]}
           </h1>
           <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-            Stop shipping frames back and forth. Invest in remote tracing technology, eliminate transit delays and
-            freight costs, and choose between uncut or fully edged lens orders with confidence.
+            {t[9]}
           </p>
         </section>
 
@@ -60,7 +64,7 @@ const TracingCuttingGuidePage = () => {
         <nav className="container mx-auto mt-8 max-w-6xl px-4 lg:px-8" aria-label="Page sections">
           <div className="rounded-xl border border-border bg-card p-5">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Jump to section
+              {t[10]}
             </p>
             <div className="flex flex-wrap gap-2">
               {SECTIONS.map((s) => (
@@ -81,19 +85,18 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 1. The Shipping Problem ── */}
           <section id="the-problem" className="scroll-mt-32">
-            <SectionHeading badge="The Problem" title="Why Shipping Frames Costs You More Than You Think" />
+            <SectionHeading badge={t[11]} title={t[12]} />
             <p className="mt-4 text-muted-foreground leading-relaxed">
-              The traditional workflow — patient selects frame → practice ships frame to lab → lab traces, edges, fits → lab ships finished job back —
-              introduces unnecessary cost, risk, and delay at every stage.
+              {t[13]}
             </p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
-                { icon: <DollarSign className="h-5 w-5 text-destructive" />, title: "Freight costs both ways", desc: "Two courier legs per job. At $8–15 per shipment, that's $16–30 added to every edged order — often absorbed silently by the practice." },
-                { icon: <Clock className="h-5 w-5 text-destructive" />, title: "2–4 days added turnaround", desc: "Transit time each way adds days to the patient promise. Rush fees compound the cost further." },
-                { icon: <AlertTriangle className="h-5 w-5 text-destructive" />, title: "Damage & loss risk", desc: "Frames damaged in transit mean replacement costs, patient delays, and lost goodwill." },
-                { icon: <Truck className="h-5 w-5 text-destructive" />, title: "Inventory tied up in transit", desc: "Frames sitting in courier vans can't be shown to other patients. Your display stock is reduced." },
-                { icon: <Package className="h-5 w-5 text-destructive" />, title: "Packaging overhead", desc: "Bubble wrap, boxes, labels, and staff time to pack and process pickups — hours lost weekly." },
-                { icon: <DollarSign className="h-5 w-5 text-destructive" />, title: "Hidden insurance costs", desc: "High-value designer frames in transit without adequate cover create uninsured liability." },
+                { icon: <DollarSign className="h-5 w-5 text-destructive" />, title: t[14], desc: t[15] },
+                { icon: <Clock className="h-5 w-5 text-destructive" />, title: t[16], desc: t[17] },
+                { icon: <AlertTriangle className="h-5 w-5 text-destructive" />, title: t[18], desc: t[19] },
+                { icon: <Truck className="h-5 w-5 text-destructive" />, title: t[20], desc: t[21] },
+                { icon: <Package className="h-5 w-5 text-destructive" />, title: t[22], desc: t[23] },
+                { icon: <DollarSign className="h-5 w-5 text-destructive" />, title: t[24], desc: t[25] },
               ].map((item, i) => (
                 <Card key={i} className="border-border">
                   <CardContent className="p-5">
@@ -110,24 +113,23 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 2. Remote Tracing ── */}
           <section id="remote-tracing" className="scroll-mt-32">
-            <SectionHeading badge="The Solution" title="Remote Tracing — Eliminate Frame Shipments Entirely" />
+            <SectionHeading badge={t[26]} title={t[27]} />
             <p className="mt-4 text-muted-foreground leading-relaxed">
-              A remote tracer is a compact device that sits in your practice and captures the exact 3D geometry of any frame in seconds.
-              The trace file is transmitted electronically to the lab — no frame shipment required.
+              {t[28]}
             </p>
 
             <Card className="mt-6 border-accent/30 bg-accent/5">
               <CardContent className="p-6">
                 <h3 className="flex items-center gap-2 text-lg font-bold text-foreground">
                   <Lightbulb className="h-5 w-5 text-accent" />
-                  How It Works
+                  {t[29]}
                 </h3>
                 <ol className="mt-4 space-y-3 text-sm text-muted-foreground">
                   {[
-                    "Place the frame (or demo lens) into the tracer cradle. The device captures the exact shape contour, A/B dimensions, DBL, and circumference.",
-                    "The trace data is saved as a .OMA or .VCA file — the industry-standard digital shape format.",
-                    "The file is attached to your lens order (via your ordering portal or emailed to the lab). The lab uses this data to edge the lenses to an exact match.",
-                    "The finished lenses arrive ready to fit. The frame never left your practice.",
+                    t[30],
+                    t[31],
+                    t[32],
+                    t[33],
                   ].map((step, i) => (
                     <li key={i} className="flex items-start gap-3">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">
@@ -143,23 +145,23 @@ const TracingCuttingGuidePage = () => {
             <div className="mt-6 grid gap-6 md:grid-cols-2">
               <Card className="border-border">
                 <CardContent className="p-5">
-                  <h4 className="font-semibold text-foreground">Popular Remote Tracers</h4>
+                  <h4 className="font-semibold text-foreground">{t[34]}</h4>
                   <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />National Optronics OptiShapes® — compact, USB/network connected</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Briot Scan 5 — fast cycle time, OMA/VCA output</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Takubomatic ALE-600 — high-precision 3D capture</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Huvitz CAB-4000 — affordable entry-level option</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[35]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[36]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[37]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[38]}</li>
                   </ul>
                 </CardContent>
               </Card>
               <Card className="border-border">
                 <CardContent className="p-5">
-                  <h4 className="font-semibold text-foreground">What You Need From Your Lab</h4>
+                  <h4 className="font-semibold text-foreground">{t[39]}</h4>
                   <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                    <li>• Confirmation they accept .OMA / .VCA trace files electronically</li>
-                    <li>• A portal upload option or dedicated email for trace file attachment</li>
-                    <li>• Clear policy on edging responsibility (lab edges to your trace data)</li>
-                    <li>• SLA for turnaround on edged orders with remote trace</li>
+                    <li>{t[40]}</li>
+                    <li>{t[41]}</li>
+                    <li>{t[42]}</li>
+                    <li>{t[43]}</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -168,56 +170,56 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 3. Uncut vs. Edged ── */}
           <section id="order-paths" className="scroll-mt-32">
-            <SectionHeading badge="Order Options" title="Two Paths: Uncut Lenses or Edged Orders" />
+            <SectionHeading badge={t[44]} title={t[45]} />
             <p className="mt-4 text-muted-foreground leading-relaxed">
-              With remote tracing, you unlock both ordering paths. Choose based on your practice setup, volume, and capability.
+              {t[46]}
             </p>
 
             <div className="mt-6 grid gap-6 md:grid-cols-2">
               <Card className="border-border">
                 <CardContent className="p-6">
-                  <Badge variant="secondary" className="mb-3">Option A</Badge>
-                  <h3 className="text-xl font-bold text-foreground">Order Uncut Lenses</h3>
+                  <Badge variant="secondary" className="mb-3">{t[47]}</Badge>
+                  <h3 className="text-xl font-bold text-foreground">{t[48]}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Receive round, unfinished blanks and edge them in-house using your own edger.
+                    {t[49]}
                   </p>
                   <Separator className="my-4" />
-                  <h4 className="text-sm font-semibold text-foreground">Best for:</h4>
+                  <h4 className="text-sm font-semibold text-foreground">{t[50]}</h4>
                   <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />High-volume practices with in-house edging equipment</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Same-day or next-day turnaround requirements</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Practices wanting full control over edge finish and fit</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[51]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[52]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[53]}</li>
                   </ul>
                   <Separator className="my-4" />
-                  <h4 className="text-sm font-semibold text-foreground">Considerations:</h4>
+                  <h4 className="text-sm font-semibold text-foreground">{t[54]}</h4>
                   <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    <li>• Requires capital investment in edging equipment</li>
-                    <li>• Trained technician needed for bevel placement and drill mounts</li>
-                    <li>• You assume responsibility for edge quality and fit</li>
+                    <li>{t[55]}</li>
+                    <li>{t[56]}</li>
+                    <li>{t[57]}</li>
                   </ul>
                 </CardContent>
               </Card>
 
               <Card className="border-border">
                 <CardContent className="p-6">
-                  <Badge variant="secondary" className="mb-3">Option B</Badge>
-                  <h3 className="text-xl font-bold text-foreground">Order Edged (with Remote Trace)</h3>
+                  <Badge variant="secondary" className="mb-3">{t[58]}</Badge>
+                  <h3 className="text-xl font-bold text-foreground">{t[59]}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Send your trace file to the lab. Receive lenses edged, bevelled, and ready to fit — without shipping the frame.
+                    {t[60]}
                   </p>
                   <Separator className="my-4" />
-                  <h4 className="text-sm font-semibold text-foreground">Best for:</h4>
+                  <h4 className="text-sm font-semibold text-foreground">{t[61]}</h4>
                   <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Practices without edging equipment</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Complex jobs (drill mounts, rimless, high-wrap)</li>
-                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />Anyone wanting lab-guaranteed edge quality</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[62]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[63]}</li>
+                    <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />{t[64]}</li>
                   </ul>
                   <Separator className="my-4" />
-                  <h4 className="text-sm font-semibold text-foreground">Considerations:</h4>
+                  <h4 className="text-sm font-semibold text-foreground">{t[65]}</h4>
                   <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    <li>• Small edging fee from the lab (but you save freight both ways)</li>
-                    <li>• Trace accuracy is critical — measure twice, trace once</li>
-                    <li>• Minor fit adjustments may still be needed at insertion</li>
+                    <li>{t[66]}</li>
+                    <li>{t[67]}</li>
+                    <li>{t[68]}</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -226,30 +228,30 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 4. Cost & ROI ── */}
           <section id="roi" className="scroll-mt-32">
-            <SectionHeading badge="Business Case" title="Cost Comparison & Return on Investment" />
+            <SectionHeading badge={t[69]} title={t[70]} />
             <p className="mt-4 text-muted-foreground leading-relaxed">
-              The numbers speak for themselves. Here is a conservative comparison for a practice processing 20 edged orders per week.
+              {t[71]}
             </p>
 
             <div className="mt-6 overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-muted/50">
-                    <th className="px-4 py-3 text-left font-semibold text-foreground">Cost Factor</th>
-                    <th className="px-4 py-3 text-right font-semibold text-foreground">Ship Frames (Traditional)</th>
-                    <th className="px-4 py-3 text-right font-semibold text-foreground">Remote Trace</th>
+                    <th className="px-4 py-3 text-left font-semibold text-foreground">{t[72]}</th>
+                    <th className="px-4 py-3 text-right font-semibold text-foreground">{t[73]}</th>
+                    <th className="px-4 py-3 text-right font-semibold text-foreground">{t[74]}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {[
-                    { factor: "Outbound freight (per job)", trad: "$8–15", remote: "$0" },
-                    { factor: "Return freight (per job)", trad: "$8–15", remote: "$0" },
-                    { factor: "Packaging materials (per job)", trad: "$1–2", remote: "$0" },
-                    { factor: "Staff time packing/processing (per job)", trad: "~10 min", remote: "~1 min" },
-                    { factor: "Weekly freight cost (20 jobs)", trad: "$320–600", remote: "$0" },
-                    { factor: "Annual freight cost", trad: "$16,600–31,200", remote: "$0" },
-                    { factor: "Tracer device (one-time)", trad: "N/A", remote: "$2,500–6,000" },
-                    { factor: "Payback period", trad: "—", remote: "2–5 months" },
+                    { factor: t[75], trad: t[76], remote: t[77] },
+                    { factor: t[78], trad: t[79], remote: t[80] },
+                    { factor: t[81], trad: t[82], remote: t[83] },
+                    { factor: t[84], trad: t[85], remote: t[86] },
+                    { factor: t[87], trad: t[88], remote: t[89] },
+                    { factor: t[90], trad: t[91], remote: t[92] },
+                    { factor: t[93], trad: t[94], remote: t[95] },
+                    { factor: t[96], trad: t[97], remote: t[98] },
                   ].map((row, i) => (
                     <tr key={i} className={i === 7 ? "bg-accent/5 font-semibold" : ""}>
                       <td className="px-4 py-3 text-muted-foreground">{row.factor}</td>
@@ -265,8 +267,7 @@ const TracingCuttingGuidePage = () => {
               <CardContent className="flex items-start gap-3 p-5">
                 <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
                 <p className="text-sm text-muted-foreground">
-                  <strong className="text-foreground">Bottom line:</strong> A remote tracer typically pays for itself within 2–5 months.
-                  After that, every dollar you were spending on freight goes straight back to your bottom line — plus faster turnaround and zero frame damage risk.
+                  <strong className="text-foreground">{t[99]}</strong>{t[100]}
                 </p>
               </CardContent>
             </Card>
@@ -274,16 +275,16 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 5. Best Practices ── */}
           <section id="best-practices" className="scroll-mt-32">
-            <SectionHeading badge="Quality" title="Tracing Best Practices for Accurate Results" />
+            <SectionHeading badge={t[101]} title={t[102]} />
             <div className="mt-6 space-y-3">
               {[
-                { title: "Clean the frame before tracing", desc: "Debris, nose pad residue, or lens fragments in the groove produce noisy traces and inaccurate contours." },
-                { title: "Use the correct tracing mode", desc: "Select 'frame' for full-rim, 'demo lens' for rimless/drill-mount, or 'lens' if tracing an existing pair for duplication." },
-                { title: "Verify A, B, DBL, and circumference", desc: "Compare tracer output against manual caliper measurements. If any dimension is >0.5 mm off, re-trace." },
-                { title: "Check for asymmetry", desc: "Warped or bent frames produce asymmetrical traces. Adjust the frame before tracing, not after." },
-                { title: "Specify bevel position and type", desc: "Standard bevel, mini-bevel, flat edge, or grooved — communicate clearly on the order. Default assumptions cause remakes." },
-                { title: "Include fitting heights and PD", desc: "Trace data gives the lab the shape. They still need monocular PDs, fitting heights, and OC position for proper lens layout." },
-                { title: "Test with a trial order first", desc: "Before committing to full remote-trace workflow, send 2–3 trial orders to verify your lab processes the files correctly." },
+                { title: t[103], desc: t[104] },
+                { title: t[105], desc: t[106] },
+                { title: t[107], desc: t[108] },
+                { title: t[109], desc: t[110] },
+                { title: t[111], desc: t[112] },
+                { title: t[113], desc: t[114] },
+                { title: t[115], desc: t[116] },
               ].map((item, i) => (
                 <Card key={i} className="border-border">
                   <CardContent className="flex items-start gap-4 p-5">
@@ -302,30 +303,30 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 6. File Formats ── */}
           <section id="file-formats" className="scroll-mt-32">
-            <SectionHeading badge="Technical" title="Trace File Formats Explained" />
+            <SectionHeading badge={t[117]} title={t[118]} />
             <p className="mt-4 text-muted-foreground leading-relaxed">
-              All modern tracers export in one or both of these standard formats. Labs accept them interchangeably.
+              {t[119]}
             </p>
             <div className="mt-6 grid gap-6 md:grid-cols-2">
               <Card className="border-border">
                 <CardContent className="p-5">
-                  <h4 className="text-lg font-bold text-foreground">.OMA (Optical Manufacturers Association)</h4>
+                  <h4 className="text-lg font-bold text-foreground">{t[120]}</h4>
                   <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                    <li>• The original industry-standard frame shape format</li>
-                    <li>• Contains contour data points, A/B/DBL, circumference</li>
-                    <li>• Universally accepted by all major edging systems</li>
-                    <li>• Plain-text file — can be opened and inspected in any text editor</li>
+                    <li>{t[121]}</li>
+                    <li>{t[122]}</li>
+                    <li>{t[123]}</li>
+                    <li>{t[124]}</li>
                   </ul>
                 </CardContent>
               </Card>
               <Card className="border-border">
                 <CardContent className="p-5">
-                  <h4 className="text-lg font-bold text-foreground">.VCA (Vision Council of America)</h4>
+                  <h4 className="text-lg font-bold text-foreground">{t[125]}</h4>
                   <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                    <li>• Extended format with additional data fields</li>
-                    <li>• Supports 3D contour (Z-axis depth) for wrap and tilt</li>
-                    <li>• Includes bevel and edge profile information</li>
-                    <li>• Preferred for complex jobs (high-wrap sport frames, drill mounts)</li>
+                    <li>{t[126]}</li>
+                    <li>{t[127]}</li>
+                    <li>{t[128]}</li>
+                    <li>{t[129]}</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -334,15 +335,15 @@ const TracingCuttingGuidePage = () => {
 
           {/* ── 7. Getting Started ── */}
           <section id="getting-started" className="scroll-mt-32">
-            <SectionHeading badge="Action Plan" title="Getting Started with Remote Tracing" />
+            <SectionHeading badge={t[130]} title={t[131]} />
             <div className="mt-6 space-y-3">
               {[
-                { step: "Evaluate your volume", desc: "If you process more than 5–10 edged jobs per week, the ROI on a remote tracer is immediate. Even lower-volume practices benefit from reduced hassle." },
-                { step: "Contact us for tracer recommendations", desc: "We can advise on the best device for your practice size, budget, and ordering portal compatibility." },
-                { step: "Confirm file acceptance with your lab", desc: "Verify your lab accepts .OMA/.VCA files via portal upload or email. Ask about their edging SLA for remote-trace orders." },
-                { step: "Train your team", desc: "Most tracers are simple to operate. Budget 30–60 minutes for initial training. The key skill is verifying measurements against manual checks." },
-                { step: "Run a parallel test period", desc: "For your first 5–10 orders, trace AND ship the frame. Compare the lab's edge result from trace data vs. physical frame. Once confident, switch fully." },
-                { step: "Enjoy the savings", desc: "No more packing, no more freight invoices, no more frames in transit. Faster turnaround, happier patients, better margins." },
+                { step: t[132], desc: t[133] },
+                { step: t[134], desc: t[135] },
+                { step: t[136], desc: t[137] },
+                { step: t[138], desc: t[139] },
+                { step: t[140], desc: t[141] },
+                { step: t[142], desc: t[143] },
               ].map((item, i) => (
                 <Card key={i} className="border-border">
                   <CardContent className="flex items-start gap-4 p-5">
@@ -358,24 +359,24 @@ const TracingCuttingGuidePage = () => {
 
             <Card className="mt-8 border-primary/30 bg-primary/5">
               <CardContent className="p-6 text-center">
-                <h3 className="text-xl font-bold text-foreground">Ready to eliminate frame shipments?</h3>
+                <h3 className="text-xl font-bold text-foreground">{t[144]}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Contact our team for personalised tracer recommendations and to set up remote trace ordering on your account.
+                  {t[145]}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-3">
                   <ContactAssistantButton
-                    topic="Tracing & Cutting Setup"
+                    topic={t[146]}
                     sourceRoute="/professionals/tracing-cutting-guide"
                     audience="dispenser"
-                    summary="I would like advice on tracer setup and remote trace ordering for my account."
+                    summary={t[147]}
                   >
-                    Contact Us
+                    {t[148]}
                   </ContactAssistantButton>
                   <a
                     href="tel:+12464334928"
                     className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
                   >
-                    Call +1 246 433-4928
+                    {t[149]}
                   </a>
                 </div>
               </CardContent>
@@ -409,5 +410,9 @@ function SectionHeading({ badge, title }: { badge: string; title: string }) {
     </div>
   );
 }
+
+const TracingCuttingGuidePage = () => (
+  <GatedGuide slug="tracing-cutting-guide">{(t) => <TracingCuttingGuideContent t={t} />}</GatedGuide>
+);
 
 export default TracingCuttingGuidePage;
