@@ -1055,7 +1055,8 @@ export const PLATFORM_RESOURCE_DETAIL: Record<string, PlatformResourceDetail> = 
       "phone",
       "pipeline_stage",
       "assigned_pricelist_id",
-      "is_active"
+      "is_active",
+      "is_archived"
     ],
     "writeClass": "immediate"
   },
