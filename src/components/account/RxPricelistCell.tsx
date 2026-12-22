@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { formatPricelistMoney } from "./pricelistCurrencies";
 import type { PricelistLens } from "@/features/rx-order/pricing/pricelistLenses";
 import PriceOverrideCell from "./PriceOverrideCell";
+import type { EdgingStatus } from "./pricelistEdging";
 
 interface Props {
   context: string;
@@ -14,6 +15,7 @@ interface Props {
   catalogError: boolean;
   price: number | null;
   wholesaleDisplay: string;
+  edgingStatus?: EdgingStatus;
   pricesHidden: boolean;
   currency: string;
   currencyIndicative?: boolean;
@@ -122,6 +124,7 @@ export function RxPricelistCell(props: Props) {
         ) : (
           <div className="space-y-1 border-t pt-2">
             <p className="text-xs text-muted-foreground">Price per pair · {props.currency}{props.currencyIndicative ? " · estimate" : ""}{props.pricesHidden ? " · wholesale hidden" : " · wholesale"}</p>
+            {props.edgingStatus && <p className="text-xs text-muted-foreground">{props.edgingStatus === "Edging rate unavailable" ? "Edging rate unavailable; lens-only price shown." : props.edgingStatus}</p>}
             <PriceOverrideCell
               wholesaleDisplay={props.wholesaleDisplay} pricesHidden={props.pricesHidden} override={props.override}
               onSave={props.onSave} onClear={props.onClear} isSaving={props.isSaving} readOnly={props.readOnly} controlsVisible

@@ -22,3 +22,5 @@ schema validation. Routes live under `/profile/*`.
 - This is a small, stable feature. Treat it as low-risk unless explicitly tasked here.
 - The portal is protected by customer auth (not admin auth) — do not mix guards.
 - Keep portal routes under `/profile/**` canonical; no alias duplicates.
+
+- Assigned pricelist (/profile/pricelists): the optional edging switch stores a user/customer-account preference in portal_pricelist_edging_preferences; no row defaults off. The preference is read/written only for the signed-in user with active membership, never in a staff-target or emulated view. The ordinary RX add-on row named Edging Fee is resolved from the already scoped and adjusted assigned-pricelist RPC. RX and stock lens prices are per pair; the helper also understands explicitly per-lens fees. Missing or ambiguous rates show lens-only prices with a warning. CSV states edging status. Retail overrides and cart/Rx order pricing remain unchanged.
