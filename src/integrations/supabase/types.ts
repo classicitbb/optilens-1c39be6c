@@ -12091,6 +12091,44 @@ export type Database = {
           },
         ]
       }
+      portal_customer_edging_preferences: {
+        Row: {
+          customer_id: number
+          include_edging: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          customer_id: number
+          include_edging?: boolean
+        }
+        Update: {
+          customer_id?: number
+          include_edging?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_customer_edging_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customer_payment_profile_public"
+            referencedColumns: ["customer_id"]
+          },
+          {
+            foreignKeyName: "portal_customer_edging_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_customer_edging_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "stock_lens_eligible_accounts"
+            referencedColumns: ["account_id"]
+          },
+        ]
+      }
       portal_membership_feature_overrides: {
         Row: {
           created_at: string
@@ -12124,6 +12162,47 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "portal_account_memberships"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_pricelist_edging_preferences: {
+        Row: {
+          customer_id: number
+          include_edging: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          customer_id: number
+          include_edging?: boolean
+          user_id: string
+        }
+        Update: {
+          customer_id?: number
+          include_edging?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_pricelist_edging_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customer_payment_profile_public"
+            referencedColumns: ["customer_id"]
+          },
+          {
+            foreignKeyName: "portal_pricelist_edging_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_pricelist_edging_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "stock_lens_eligible_accounts"
+            referencedColumns: ["account_id"]
           },
         ]
       }
@@ -19454,6 +19533,10 @@ export type Database = {
       }
       set_order_auto_transmit: {
         Args: { p_enabled: boolean }
+        Returns: undefined
+      }
+      set_portal_customer_edging_preference: {
+        Args: { p_customer_id: number; p_include_edging: boolean }
         Returns: undefined
       }
       settle_scotia_payment: {
