@@ -492,4 +492,4 @@ After the Classic Visions plugin is connected, ask Live to review contact organi
 
 ## 2026-12-22 — Include edging on the assigned pricelist (pending release)
 
-My Account → Pricing: turn on Always include edging to compare lens prices including standard edging, or off to see lens-only prices. This choice is saved for the signed-in profile and selected customer account. If the assigned ordinary fee is unavailable, the page explains that the displayed prices exclude edging. The selected service determines actual charges on orders; retail overrides, supplies and add-ons are unaffected. The CSV indicates what is included.
+My Account → Pricing: turn on Always include edging to compare lens prices including standard edging, or off to see lens-only prices. This choice is saved for the selected customer account and shared by its authorized clinic logins. If the assigned ordinary fee is unavailable, the page explains that the displayed prices exclude edging. The selected service determines actual charges on orders; retail overrides, supplies and add-ons are unaffected. The CSV indicates what is included.

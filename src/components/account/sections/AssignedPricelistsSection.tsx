@@ -118,7 +118,7 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
   const assignedPricelistId = identity?.assignedPricelistId ?? null;
   const hasPricelist = typeof assignedPricelistId === "number";
   const canSaveEdgingPreference = !staffTarget && !portal.emulation && !portal.portalSessionEmulation
-    && !portal.isStaff && hasPricelist && identity?.crmCustomerId != null;
+    && !portal.isStaff && hasPricelist && identity?.crmCustomerId != null && portal.canAccessFeature("pricelists");
   const edgingPreference = usePricelistEdgingPreference(identity?.crmCustomerId ?? null, !!canSaveEdgingPreference);
   const includeEdging = edgingPreference.includeEdging;
   const { data: lensAliases, isLoading: lensCatalogLoading, isError: lensCatalogError } = useInnovationsCatalogAliases(hasPricelist);
@@ -556,7 +556,7 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
             {edgingPreference.saveFailed && <p role="alert" className="text-xs text-destructive">Couldn't save your preference. Your previous setting is still active; please try again.</p>}
           </div>
           <p className="max-w-sm text-xs text-muted-foreground">
-            Only the wholesale lens-price display changes. Retail overrides, supplies, add-ons and order charges stay unchanged. Final edging charges depend on your selected service.
+            Shared across authorized logins for this customer account. Only wholesale lens-price display changes; retail overrides, supplies, add-ons and order charges stay unchanged.
           </p>
         </div>
       )}

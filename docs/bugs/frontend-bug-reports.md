@@ -569,4 +569,4 @@ MCP tools absent in this chat are not proof of an expired login or missing serve
 
 ## 2026-12-22 — Edging comparison (new feature, pending release)
 
-No existing order defect changed. Tests cover persistent account preferences, missing/zero/ambiguous assigned fee, currency and price units, non-lens rows, failed writes, staff-target isolation, and CSV/cart separation. The migration must be applied and authenticated RLS isolation checked in a test environment before production release.
+No existing order defect changed. Tests cover persistent account preferences shared across clinic logins with separate-clinic isolation, missing/zero/ambiguous assigned fee, currency and price units, non-lens rows, failed writes, staff-target isolation, and CSV/cart separation. Both migrations must be applied and authenticated RLS isolation checked in a test environment before production release.

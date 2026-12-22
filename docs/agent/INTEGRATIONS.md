@@ -1,6 +1,6 @@
 # Integrations and Cross-Repository Contract
 
-Assigned-pricelist edging display uses the existing portal_assigned_pricelist_addons return values without exposing cost or changing any ERP/cart/order quote integration. The new RLS preference table requires coordinated migration before frontend release. No live database mutation or production deploy was performed.
+Assigned-pricelist edging display uses the existing portal_assigned_pricelist_addons return values without exposing cost or changing any ERP/cart/order quote integration. The clinic-shared RLS preference table requires both coordinated migrations before frontend release. The invoker setter changes only the selected account's preference; RLS checks active pricing membership and denies internal editors. Old per-login rows are retained. No live database mutation or production deploy was performed.
 
 ## Walk-in payments: selected B layout — 2026-11-26
 
