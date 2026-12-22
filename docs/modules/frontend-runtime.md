@@ -540,3 +540,7 @@ PBX dial format (2026-10-30, local source): `toDialDigits` (shared by `pbx-calls
 ## 2026-11-20 — Classic Visions MCP and Live
 
 MCP source registers 28 tools at version 0.5.0. review_crm_organization returns caller-visible contact grouping counts with explicit bounded coverage. It uses the existing caller token and RLS; no frontend routes or authentication rules changed. See src/lib/mcp/CONTEXT.md.
+
+## 2026-12-22 — Assigned-pricelist edging comparison
+
+The customer portal's existing assigned-pricelist route has a saved Always include edging switch above the table. The RLS preference is per signed-in user and active customer account. The display calculator uses the already-scoped ordinary Edging Fee in the assigned RX add-on rows with existing FX conversion, leaves non-lens rows and retail overrides unchanged, and labels missing rates. CSV reports inclusivity and lens price unit. Cart, quote and Rx order amounts retain the existing base prices. Staff/customer emulation cannot save the preference.

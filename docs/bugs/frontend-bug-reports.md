@@ -566,3 +566,7 @@ Call dial format (2026-10-30, local source): Barbados numbers were sent as `1246
 ## 2026-11-20 — Classic Visions MCP and Live
 
 MCP tools absent in this chat are not proof of an expired login or missing server. Anonymous endpoint checks pass; authenticated discovery and Live use remain unverified. The contact review avoids personal details and distinguishes reviewed rows from the visible total.
+
+## 2026-12-22 — Edging comparison (new feature, pending release)
+
+No existing order defect changed. Tests cover persistent account preferences, missing/zero/ambiguous assigned fee, currency and price units, non-lens rows, failed writes, staff-target isolation, and CSV/cart separation. The migration must be applied and authenticated RLS isolation checked in a test environment before production release.

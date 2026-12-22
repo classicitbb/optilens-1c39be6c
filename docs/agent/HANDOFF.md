@@ -1,3 +1,9 @@
+## 2026-12-22 — Assigned pricelist edging comparison
+
+Status: Pending release approval
+
+Source on iris/customer-pricelist-edging. Apply supabase/migrations/20261222131500_portal_pricelist_edging_preferences.sql only after approval; check authenticated own-account insert/read/update, cross-user and unrelated-account denial, and browser reload against a test account before deploying the frontend. No production migration, checkout changes, or data writes performed.
+
 ## 2026-11-26 — Walk-in payment B implementation and popup refinement
 
 Status: Complete — no active handoff

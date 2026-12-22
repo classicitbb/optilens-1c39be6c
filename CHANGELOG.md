@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-22 — Customer pricelist edging display
+
+### Plan
+
+- Persist the optional wholesale edging display by signed-in user and customer account; do not alter orders or underlying rates.
+
+### Release Notes
+
+- Customers can save an Always include edging preference above their assigned pricelist. Standard edging is added to wholesale lens display prices only when their assigned list contains an unambiguous ordinary edging fee. Missing rates remain clearly marked, and CSV exports identify what is included.
+
+### Technical Changelog
+
+- Added account-scoped, own-user RLS preference migration and a display-only calculation using the existing assigned RX add-ons RPC. Retail overrides, cart and quote inputs remain unchanged. Staff-target and emulated views cannot write the preference. Migration and frontend require coordinated release; neither is live.
+
 ## 2026-12-17 — Checkout price check and sign-in-only guide text
 
 ### Release Notes

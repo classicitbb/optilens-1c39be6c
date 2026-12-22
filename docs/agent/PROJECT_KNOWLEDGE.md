@@ -1,5 +1,7 @@
 # Project Knowledge
 
+Customer assigned pricelist edging display: src/components/account/pricelistEdging.ts resolves only an unambiguous ordinary Edging Fee in the account's scoped RX add-on feed (not Specialty Edging, generic catalog rates or order surcharge rules). Display-only calculations and CSV retain the existing pair pricing and currency conversion. Preference is per signed-in user and active customer account.
+
 Test runner: `scripts/run-tests.mjs` removes `--runInBand` and always adds coverage. Use `npm run test -- --maxWorkers=2` to bound Windows worker load; passing `--coverage=false` to this wrapper conflicts with its existing coverage argument. Direct focused `npx vitest run --coverage=false ...` remains supported.
 
 ## Walk-in payments: selected B layout — 2026-11-26

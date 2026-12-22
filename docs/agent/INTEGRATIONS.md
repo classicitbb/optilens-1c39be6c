@@ -1,5 +1,7 @@
 # Integrations and Cross-Repository Contract
 
+Assigned-pricelist edging display uses the existing portal_assigned_pricelist_addons return values without exposing cost or changing any ERP/cart/order quote integration. The new RLS preference table requires coordinated migration before frontend release. No live database mutation or production deploy was performed.
+
 ## Walk-in payments: selected B layout — 2026-11-26
 
 The actual admin page now opens New payment in a compact modal with one form surface, four selectable collection methods and one explicit submit action. Optional fields collapse under More details. The register fills the available shell height; only the record viewport scrolls, with sticky headings and right-side actions. Customer, email, order reference, amount, method, status, dates, matching, reason and payment reference have separate compact columns. Existing staff access, signing, send, cash and settlement handlers remain in use. Reads now include all origins, including cash and direct card, limited to the latest 100 records and labelled as such. Receipt buttons open the existing settled receipt. Match payments opens the existing matching tool. No persistent drafts, email-delivery repairs, schema, auth changes or deployment are included.

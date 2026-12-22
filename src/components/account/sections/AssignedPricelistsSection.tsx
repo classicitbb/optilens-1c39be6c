@@ -11,6 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { usePricelistEdgingPreference } from "@/hooks/usePricelistEdgingPreference";
+import { resolveEdgingRate, edgingDisplayPrice } from "@/components/account/pricelistEdging";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePortalIdentity } from "@/hooks/usePortalIdentity";
 import { usePortalRxPricingStructure } from "@/hooks/usePortalRxPricingStructure";
@@ -114,6 +117,10 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
   const identity = staffTarget ?? portal.identity;
   const assignedPricelistId = identity?.assignedPricelistId ?? null;
   const hasPricelist = typeof assignedPricelistId === "number";
+  const canSaveEdgingPreference = !staffTarget && !portal.emulation && !portal.portalSessionEmulation
+    && !portal.isStaff && hasPricelist && identity?.crmCustomerId != null;
+  const edgingPreference = usePricelistEdgingPreference(identity?.crmCustomerId ?? null, !!canSaveEdgingPreference);
+  const includeEdging = edgingPreference.includeEdging;
   const { data: lensAliases, isLoading: lensCatalogLoading, isError: lensCatalogError } = useInnovationsCatalogAliases(hasPricelist);
   const canStartRxOrder = !staffTarget && identity?.crmCustomerId != null && portal.canAccessFeature("rx-order");
   const [pricesHidden, setPricesHidden] = useState(!staffTarget);
@@ -225,7 +232,7 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
   const lensLinks = usePricelistLensAliasLinks(selectedLensIds);
   const lensesByCell = useMemo(() => indexPricelistLenses(lensAliases ?? [], rows, lensLinks.data ?? []), [lensAliases, rows, lensLinks.data]);
 
-  const { data: addonRows = [], isLoading: addonsLoading } = useQuery<CatalogRow[]>({
+  const { data: addonRows = [], isLoading: addonsLoading, isError: addonsError } = useQuery<CatalogRow[]>({
     queryKey: ["portal-assigned-pricelist-addons", assignedPricelistId, identity?.crmCustomerId ?? null],
     enabled: hasPricelist,
     queryFn: async () => {
@@ -236,6 +243,18 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
       return (data ?? []) as CatalogRow[];
     },
   });
+
+  // This is the already scoped and adjusted assigned-pricelist add-on feed.
+  // Do not use general add-on prices, the Rx order surcharge rules or a
+  // specialty edging rate to fill in a missing ordinary edging fee.
+  const edgingRate = useMemo(
+    () => addonsLoading || addonsError ? null : resolveEdgingRate(addonRows),
+    [addonRows, addonsLoading, addonsError],
+  );
+  const lensDisplayPrice = (baseBbd: number) => edgingDisplayPrice(baseBbd, "pair", includeEdging, edgingRate);
+  const catalogDisplayPrice = (row: CatalogRow) => edgingDisplayPrice(
+    row.bbd_price, row.row_type === "lens" ? "pair" : null, includeEdging, edgingRate,
+  );
 
   const { data: stockRows = [], isLoading: stockLoading, isError: stockError } = useQuery<CatalogRow[]>({
     queryKey: ["portal-assigned-pricelist-catalog", "stock", assignedPricelistId, identity?.crmCustomerId ?? null],
@@ -345,14 +364,15 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
   // different set of active material columns, so a single wide table would
   // need a union of every column across every grouping, padded with blanks.
   const buildPricelistCsv = () => {
-    const csvRows: string[][] = [["Section", "Group", "Item", "Material/Index", `Price (${currency})`]];
+    const csvRows: string[][] = [["Section", "Group", "Item", "Material/Index", `Price (${currency})`, "Edging", "Price unit"]];
 
     groupings.forEach(({ grouping, visibleCols, activeCategories }) => {
       activeCategories.forEach((category) => {
         visibleCols.forEach((column) => {
           const price = priceByKey.get(`${grouping.key}::${category.key}::${column.key}`);
           if (price != null) {
-            csvRows.push(["RX Lens Prices", grouping.name, category.name, column.key, displayAmount(price).toFixed(2)]);
+            const display = lensDisplayPrice(price);
+            csvRows.push(["RX Lens Prices", grouping.name, category.name, column.key, displayAmount(display.bbd).toFixed(2), display.status, "pair"]);
           }
         });
       });
@@ -361,7 +381,8 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
     const addCatalogSection = (label: string, sections: Map<string, CatalogRow[]>) => {
       sections.forEach((sectionRows, sectionName) => {
         sectionRows.forEach((row) => {
-          csvRows.push([label, sectionName, row.display_description, "", displayAmount(row.bbd_price).toFixed(2)]);
+          const display = catalogDisplayPrice(row);
+          csvRows.push([label, sectionName, row.display_description, "", displayAmount(display.bbd).toFixed(2), display.status, row.row_type === "lens" ? "pair" : ""]);
         });
       });
     };
@@ -439,7 +460,7 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
                             <td className="px-4 py-2 font-medium text-foreground">{row.display_description}</td>
                             <td className="px-3 py-2 text-right font-semibold text-foreground">
                               <PriceOverrideCell
-                                wholesaleDisplay={displayMoney(row.bbd_price)}
+                                wholesaleDisplay={displayMoney(catalogDisplayPrice(row).bbd)}
                                 pricesHidden={pricesHidden}
                                 override={displayOverride(rowKey)}
                                 onSave={(price) => setOverride.mutate({ rowKey, price, currencyCode: currency })}
@@ -508,6 +529,37 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
           </p>
         </div>
       </header>
+
+      {canSaveEdgingPreference && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-4 py-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-3">
+              <Label htmlFor="pricelist-include-edging" className="text-sm font-semibold">Always include edging</Label>
+              <Switch
+                id="pricelist-include-edging"
+                checked={includeEdging}
+                onCheckedChange={edgingPreference.setIncludeEdging}
+                disabled={edgingPreference.isLoading || edgingPreference.loadFailed || edgingPreference.isSaving}
+                aria-describedby="pricelist-edging-status"
+              />
+            </div>
+            <p id="pricelist-edging-status" aria-live="polite" className="text-sm text-muted-foreground">
+              {edgingPreference.isLoading ? "Loading saved preference…" :
+                includeEdging
+                  ? addonsLoading ? "Checking your assigned edging rate…" :
+                    edgingRate ? "Edging included in wholesale lens prices (standard edging, per pair)." :
+                      "Edging rate unavailable on your assigned pricelist. Lens prices shown exclude edging; please ask us for a quote."
+                  : "Edging not included in wholesale lens prices."}
+              {edgingPreference.isSaving && " Saving preference…"}
+            </p>
+            {edgingPreference.loadFailed && <p role="alert" className="text-xs text-destructive">Couldn't load your saved preference. Lens-only prices are shown; please refresh to retry.</p>}
+            {edgingPreference.saveFailed && <p role="alert" className="text-xs text-destructive">Couldn't save your preference. Your previous setting is still active; please try again.</p>}
+          </div>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            Only the wholesale lens-price display changes. Retail overrides, supplies, add-ons and order charges stay unchanged. Final edging charges depend on your selected service.
+          </p>
+        </div>
+      )}
 
       <Tabs defaultValue="rx" className="w-full">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -611,7 +663,8 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
                                           context={lensDetails}
                                           lenses={lensesByCell.get(cellKey(grouping.key, category.key, column.key)) ?? []}
                                           catalogLoading={lensCatalogLoading || lensLinks.isLoading} catalogError={lensCatalogError || lensLinks.isError}
-                                          price={price ?? null} wholesaleDisplay={price == null ? "—" : displayMoney(price)}
+                                          price={price ?? null} wholesaleDisplay={price == null ? "—" : displayMoney(lensDisplayPrice(price).bbd)}
+                                          edgingStatus={price == null ? undefined : lensDisplayPrice(price).status}
                                           pricesHidden={pricesHidden} currency={currency} currencyIndicative={currencyByCode.get(currency)?.indicative} override={displayOverride(rowKey)}
                                           onSave={(p) => setOverride.mutate({ rowKey, price: p, currencyCode: currency })}
                                           onClear={() => clearOverride.mutate(rowKey)} isSaving={setOverride.isPending}
@@ -651,7 +704,7 @@ const AssignedPricelistsSection = ({ staffTarget }: { staffTarget?: StaffPriceli
           <TabsContent value="stock">
             {renderCatalogTab(
               "Stock Lenses",
-              "Semi-finished stock lens wholesale pricing, grouped by MF type.",
+              "Semi-finished stock lens wholesale pricing, per pair, grouped by MF type.",
               stockBySection,
               stockLoading,
               stockError,
