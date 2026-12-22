@@ -5,7 +5,7 @@ Summarized release outcomes for each major date-stamped update.
 ## 2026-12-22 — Customer pricelist edging display
 
 ### Release Notes
-- Customers can save an Always include edging preference on their assigned pricelist. Standard edging is included only when the assigned rate is available; CSV exports label inclusion. Retail overrides and order prices are unchanged.
+- Customers can save an Always include edging preference on their assigned pricelist, shared across authorized clinic logins. Standard edging is included only when the assigned rate is available; CSV exports label inclusion. Retail overrides and order prices are unchanged.
 
 ## 2026-12-17 — Checkout price check and sign-in-only guide text
 

@@ -7,18 +7,21 @@ import AssignedPricelistsSection from "@/components/account/sections/AssignedPri
 const mocks = vi.hoisted(() => ({
   customer: 11,
   user: "user-a",
-  prices: new Map<string, boolean>(),
+  prices: new Map<number, boolean>(),
   save: vi.fn(),
   cart: vi.fn(),
   quote: vi.fn(),
   failSave: false,
   missingMigration: false,
+  emulating: false,
+  pricingAuthorized: true,
   getFee: (customer: number) => customer === 11 ? 10 : null,
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: mocks.user, email: "portal@example.test" } }) }));
 vi.mock("@/hooks/usePortalIdentity", () => ({ usePortalIdentity: () => ({
   identity: { crmCustomerId: mocks.customer, assignedPricelistId: mocks.customer },
-  canAccessFeature: () => true,
+  canAccessFeature: (feature: string) => feature !== "pricelists" || mocks.pricingAuthorized,
+  portalSessionEmulation: mocks.emulating ? { mode: "signed-in-as" } : null,
   isStaff: false,
 }) }));
 vi.mock("@/hooks/useUserPriceOverrides", () => ({
@@ -41,6 +44,12 @@ vi.mock("@/integrations/supabase/client", () => ({
     auth: { signInWithPassword: async () => ({ error: null }) },
     rpc: async (fn: string, args: Record<string, any>) => {
       const customer = args?.p_customer_id ?? 11;
+      if (fn === "set_portal_customer_edging_preference") {
+        mocks.save(args);
+        if (mocks.failSave) return { error: new Error("Save failed") };
+        mocks.prices.set(customer, args.p_include_edging);
+        return { error: null };
+      }
       if (fn === "portal_assigned_pricelist_matrix") return { data: [{ category: "sv", treatment_type: "clear", material_index: "1.50", allocated_price_bbd: 100 }], error: null };
       if (fn === "portal_pricing_currency_settings") return { data: [{ currency_code: "USD", bbd_per_unit: 2, is_default: true }], error: null };
       if (fn === "can_access_customer_lab_pricing") return { data: true, error: null };
@@ -56,18 +65,12 @@ vi.mock("@/integrations/supabase/client", () => ({
       return { data: [], error: null };
     },
     from: (table: string) => {
-      if (table !== "portal_pricelist_edging_preferences") throw new Error("Unexpected table " + table);
+      if (table !== "portal_customer_edging_preferences") throw new Error("Unexpected table " + table);
       const params: Record<string, string> = {};
       const query = {
         select: () => query,
         eq: (name: string, val: string) => { params[name] = val; return query; },
-        maybeSingle: async () => mocks.missingMigration ? { data: null, error: new Error("schema cache: missing relation") } : ({ data: { include_edging: mocks.prices.get(params.user_id + ":" + params.customer_id) }, error: null }),
-        upsert: async (data: { user_id: string; customer_id: number; include_edging: boolean }, options: unknown) => {
-          mocks.save(data, options);
-          if (mocks.failSave) return { error: new Error("Save failed") };
-          mocks.prices.set(data.user_id + ":" + data.customer_id, data.include_edging);
-          return { error: null };
-        },
+        maybeSingle: async () => mocks.missingMigration ? { data: null, error: new Error("schema cache: missing relation") } : ({ data: { include_edging: mocks.prices.get(Number(params.customer_id)) }, error: null }),
       };
       return query;
     },
@@ -79,7 +82,7 @@ const view = (staff = false, qc = new QueryClient({ defaultOptions: { queries: {
 };
 describe("assigned customer price list edging switch (portal entry point)", () => {
   beforeEach(() => {
-    mocks.customer = 11; mocks.user = "user-a"; mocks.prices.clear(); mocks.save.mockClear(); mocks.cart.mockClear(); mocks.failSave = false; mocks.missingMigration = false;
+    mocks.customer = 11; mocks.user = "user-a"; mocks.prices.clear(); mocks.save.mockClear(); mocks.cart.mockClear(); mocks.failSave = false; mocks.missingMigration = false; mocks.emulating = false; mocks.pricingAuthorized = true;
   });
   it("defaults off, adds the assigned rate in the selected currency and persists across remount", async () => {
     const opened = view();
@@ -90,14 +93,14 @@ describe("assigned customer price list edging switch (portal entry point)", () =
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle).toBeChecked());
     expect(screen.getByText("Edging included in wholesale lens prices (standard edging, per pair).")).toBeVisible();
-    expect(mocks.save).toHaveBeenCalledWith({ user_id: "user-a", customer_id: 11, include_edging: true }, { onConflict: "user_id,customer_id" });
+    expect(mocks.save).toHaveBeenCalledWith({ p_customer_id: 11, p_include_edging: true });
     fireEvent.click(screen.getByRole("button", {name: "Show prices"}));
     expect(await screen.findByText("$55.00")).toBeVisible();
     opened.unmount();
     view();
     await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
   });
-  it("keeps base prices for missing assigned fee, and scopes preferences to user and customer", async () => {
+  it("shares preferences across clinic logins and isolates different clinics, including missing fee", async () => {
     const opened = view();
     await waitFor(() => expect(screen.getByRole("switch")).toBeEnabled());
     fireEvent.click(screen.getByRole("switch"));
@@ -110,12 +113,25 @@ describe("assigned customer price list edging switch (portal entry point)", () =
     await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
     expect(screen.getByText(/Edging rate unavailable on your assigned pricelist/)).toBeVisible();
     mocks.user = "user-b";
-    opened.rerender(opened.component());
+    opened.unmount();
+    const second = view();
+    await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
+    // A second authorized login at the same clinic sees and can change the
+    // account-level default. Clinic 11 remains independent of clinic 22.
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => expect(screen.getByRole("switch")).not.toBeChecked());
+    mocks.customer = 11;
+    second.rerender(second.component());
+    await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
+    mocks.user = "user-a";
+    mocks.customer = 22;
+    second.unmount();
+    view();
     await waitFor(() => expect(screen.getByRole("switch")).toBeEnabled());
     expect(screen.getByRole("switch")).not.toBeChecked();
   });
   it("displays adjusted stock pricing without adding edging to cart or supply prices", async () => {
-    mocks.prices.set("user-a:11", true);
+    mocks.prices.set(11, true);
     view();
     await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
     const stock = await screen.findByRole("tab", { name: "Stock Lenses" });
@@ -133,7 +149,7 @@ describe("assigned customer price list edging switch (portal entry point)", () =
     expect(within(supply).getByText("$20.00")).toBeVisible();
   });
   it("exports comparison amounts with explicit edging status, keeping non-lens rows unchanged", async () => {
-    mocks.prices.set("user-a:11", true);
+    mocks.prices.set(11, true);
     let downloaded: Blob | null = null;
     const create = vi.fn((blob: Blob) => { downloaded = blob; return "blob:test"; });
     const oldCreate = URL.createObjectURL;
@@ -179,8 +195,19 @@ describe("assigned customer price list edging switch (portal entry point)", () =
     expect(await screen.findByLabelText("Lens details: Single vision · Material: 1.50 · Colour / treatment: Clear")).toHaveTextContent("$50.00");
     expect(mocks.save).not.toHaveBeenCalled();
   });
+  it("does not expose the shared preference in emulation or without pricing authorization", async () => {
+    mocks.emulating = true;
+    const first = view();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    first.unmount();
+    mocks.emulating = false;
+    mocks.pricingAuthorized = false;
+    view();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
   it("keeps staff-target view read-only without applying the viewer's preference", async () => {
-    mocks.prices.set("user-a:11", true);
+    mocks.prices.set(11, true);
     view(true);
     expect(await screen.findByText(/Assigned wholesale pricing for this customer/)).toBeVisible();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();

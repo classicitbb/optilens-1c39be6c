@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
-// Per-login customer-account preference; never shared across accounts a
-// single login can view. Do not write when staff view/emulate a customer.
+// Shared by authorized clinic logins on the server. Cache per login as well
+// as clinic so switching identities never reuses another session's result.
 const key = (userId: string | null, customerId: number | null) =>
-  ["portal-pricelist-edging-preference", userId, customerId] as const;
+  ["portal-pricelist-edging-preference", customerId, userId] as const;
 
 export const usePricelistEdgingPreference = (customerId: number | null, enabled: boolean) => {
   const { user } = useAuth();
@@ -14,10 +14,11 @@ export const usePricelistEdgingPreference = (customerId: number | null, enabled:
   const query = useQuery<boolean>({
     queryKey: key(userId, customerId),
     enabled: enabled && !!userId && customerId != null,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("portal_pricelist_edging_preferences")
+      const { data, error } = await (supabase as any).from("portal_customer_edging_preferences")
         .select("include_edging")
-        .eq("user_id", userId)
         .eq("customer_id", customerId)
         .maybeSingle();
       if (error) throw error;
@@ -29,15 +30,15 @@ export const usePricelistEdgingPreference = (customerId: number | null, enabled:
     mutationFn: async (input: { userId: string; customerId: number; include: boolean }) => {
       if (!enabled || input.userId !== userId || input.customerId !== customerId)
         throw new Error("The active customer account changed.");
-      const { error } = await (supabase as any).from("portal_pricelist_edging_preferences")
-        .upsert({ user_id: input.userId, customer_id: input.customerId, include_edging: input.include },
-          { onConflict: "user_id,customer_id" });
+      const { error } = await (supabase.rpc as any)("set_portal_customer_edging_preference", {
+        p_customer_id: input.customerId, p_include_edging: input.include,
+      });
       if (error) throw error;
       return input;
     },
     onSuccess: (input) => {
       qc.setQueryData(key(input.userId, input.customerId), input.include);
-      void qc.invalidateQueries({ queryKey: key(input.userId, input.customerId) });
+      void qc.invalidateQueries({ queryKey: ["portal-pricelist-edging-preference", input.customerId] });
     },
   });
 

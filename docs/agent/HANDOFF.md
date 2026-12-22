@@ -2,7 +2,7 @@
 
 Status: Pending release approval
 
-Source on iris/customer-pricelist-edging. Apply supabase/migrations/20261222131500_portal_pricelist_edging_preferences.sql only after approval; check authenticated own-account insert/read/update, cross-user and unrelated-account denial, and browser reload against a test account before deploying the frontend. No production migration, checkout changes, or data writes performed.
+Source on iris/customer-edging-account-default. Apply supabase/migrations/20261222131500_portal_pricelist_edging_preferences.sql then supabase/migrations/20261222173000_portal_customer_edging_preferences.sql only after approval; check authenticated account sharing across two authorized logins, unrelated-account and non-pricing member denial, immutable customer ID, and browser reload in a test environment before deploying the frontend. Old per-login settings are retained; conflicting explicit settings seed OFF. Both tables were absent on the read-only production check before this change. No production migration, checkout changes, or data writes performed.
 
 ## 2026-11-26 — Walk-in payment B implementation and popup refinement
 
