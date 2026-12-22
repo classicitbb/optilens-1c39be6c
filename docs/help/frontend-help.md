@@ -1,5 +1,9 @@
 # Frontend Help Docs
 
+## 2026-12-22 — Rx jobs priced by the server at checkout
+
+If checkout says the price of an Rx order has changed, the customer opens it from the cart (pencil) and saves it again so it picks up the current price. If saving an Rx order that is already on an order says the change alters its price, staff make the change in Orders → Rx. An Rx order with a lens that has no price on the account still goes through at no charge with the "price to be confirmed" hold.
+
 ## 2026-12-17 — Checkout price check and sign-in-only guide text
 
 To change the wording of a sign-in-only guide, update that guide's record in `gated_guide_content`; the page file does not contain the text. If checkout says an item's price has changed or the item is no longer available, the customer removes the line and adds it again so the cart carries the current price.

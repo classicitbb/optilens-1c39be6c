@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-22 — Rx jobs priced by the server at checkout
+
+### Release Notes
+
+- Checkout refuses a customer's Rx job priced below what the system itself works out for that job on the customer's pricelist. Jobs priced by staff are unaffected.
+- A customer can still edit an Rx job until it is released, but not into a job that costs more than the order charged.
+
+### Technical Changelog
+
+- Added `_rx_lens_price_cell` and `_rx_order_server_price` (migration `20261222200000`); `_checkout_validate_item_prices` uses them instead of `quotes.grand_total`, `save_rx_order` gained the ordered-job check, the customer write policies on `quote_lines`, `rx_details` and `quote_frame_details` exclude Rx jobs, and `protect_quote_cost_fields` keeps `quote_type` (migration `20261222201000`).
+- `src/tests/unit/rxOrderServerPrice.unit.test.ts` fails when the form's lens category map and the SQL copy differ.
+
 ## 2026-12-22 — Customer pricelist edging display
 
 ### Plan

@@ -1,5 +1,9 @@
 # Frontend Bug Reports
 
+## 2026-12-22 — Rx jobs priced by the server at checkout
+
+Fixed: an Rx job's checkout price was whatever line prices the browser saved, and the 2026-12-17 check compared against a header total that is always 0 on a customer's quote. Fixed: a customer could write an Rx job's saved lines directly, and could edit an ordered job into a dearer one without the order changing. Open: accounts with order prices hidden save lens lines at the pair price each and no surcharge lines; a job whose surcharges exceed one pair price is refused at checkout. Open: `place_customer_order` with no item list creates an empty order.
+
 ## 2026-12-17 — Checkout price check and sign-in-only guide text
 
 Fixed: the text of the three sign-in-only technical guides was readable without signing in, from the page files and the public search index. Fixed for store, pricelist and variant items: checkout trusted the unit price sent by the browser. Open: Rx job totals are still the sum of line prices sent to `save_rx_order`; `/optical-retail-websites` is sign-in gated with its text in the page file; `place_customer_order` with no item list creates an empty order and clears the cart.

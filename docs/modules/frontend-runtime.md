@@ -1,5 +1,9 @@
 # Frontend Runtime Module Docs
 
+## 2026-12-22 — Rx jobs priced by the server at checkout
+
+The Rx form still prices in the browser (`domain/price.ts`, `pricing/matrixPricing.ts`); the database now holds a copy of that pricing, `_rx_order_server_price`, which reads the saved job. Checkout compares a customer-saved Rx cart line with it, and `save_rx_order` uses it to refuse a customer edit that raises an ordered job above what was charged. A change to lens classification, surcharge maths or which saved rows carry the lab order must be made in both places; `src/tests/unit/rxOrderServerPrice.unit.test.ts` guards the lens category map. Customers write Rx `quote_lines`, `rx_details` and `quote_frame_details` only through `save_rx_order`.
+
 ## 2026-12-17 — Checkout price check and sign-in-only guide text
 
 `src/components/GatedGuide.tsx` reads a sign-in-only guide's text from `gated_guide_content` (signed-in read only) and passes it to the page as `t`, an array of strings; `t[n]` in the tracing/cutting, lab process and lens ordering pages is the nth stored string. The page files hold layout only. Checkout errors from the server price check ("The price of … has changed", "… is no longer available") surface through the existing order error toast in `src/hooks/useOrders.ts`.

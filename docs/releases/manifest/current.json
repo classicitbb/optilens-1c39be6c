@@ -1,16 +1,17 @@
 {
-  "semanticVersion": "0.42.0",
-  "sourceEntry": "2026-12-22 — Customer pricelist edging display",
+  "semanticVersion": "0.43.0",
+  "sourceEntry": "2026-12-22 — Rx jobs priced by the server at checkout",
   "releaseDateTimeUtc": "2026-12-22T00:00:00.000Z",
   "environment": "production",
   "releaseSummary": [
-    "Customers can save an Always include edging preference on their assigned pricelist, shared across authorized clinic logins. Standard edging is included only when the assigned rate is available; CSV exports label inclusion. Retail overrides and order prices are unchanged."
+    "Checkout refuses a customer's Rx job priced below what the system works out for that job on the customer's pricelist. Jobs priced by staff are unaffected.",
+    "A customer can edit an Rx job until release, but not into a job that costs more than the order charged."
   ],
   "moduleImpact": [
     {
-      "module": "general",
+      "module": "src/tests/unit",
       "impact": "medium",
-      "notes": "Updated as part of Customer pricelist edging display."
+      "notes": "Updated as part of Rx jobs priced by the server at checkout."
     }
   ],
   "migrationNotes": [

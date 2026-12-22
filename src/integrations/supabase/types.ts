@@ -18051,6 +18051,16 @@ export type Database = {
           priced_items: Json
         }[]
       }
+      _rx_lens_price_cell: {
+        Args: {
+          p_color_description: string
+          p_mf_type: string
+          p_pricing_key: string
+          p_style_description: string
+        }
+        Returns: Record<string, unknown>
+      }
+      _rx_order_server_price: { Args: { p_quote_id: string }; Returns: Json }
       _store_cart_product_id: {
         Args: { p_product_id: string; p_product_type: string }
         Returns: number

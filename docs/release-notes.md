@@ -2,6 +2,12 @@
 
 Summarized release outcomes for each major date-stamped update.
 
+## 2026-12-22 — Rx jobs priced by the server at checkout
+
+### Release Notes
+- Checkout refuses a customer's Rx job priced below what the system works out for that job on the customer's pricelist. Jobs priced by staff are unaffected.
+- A customer can edit an Rx job until release, but not into a job that costs more than the order charged.
+
 ## 2026-12-22 — Customer pricelist edging display
 
 ### Release Notes

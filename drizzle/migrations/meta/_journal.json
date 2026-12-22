@@ -134,6 +134,20 @@
       "when": 1797547951823,
       "tag": "0018_gated_guide_content",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797968343855,
+      "tag": "0019_rx_order_server_price",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797968583424,
+      "tag": "0020_rx_checkout_server_price",
+      "breakpoints": true
     }
   ]
 }
