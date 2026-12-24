@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import PayPage from "@/pages/PayPage";
+import type { WalkInPaymentSummary } from "@/lib/payments/walkInPay";
+import { createInvoicePayLink, verifyInvoicePayLink } from "./paymentLink";
 import DocStudioFileManager from "./files/FileManager";
 import { loadInnovationsInvoice } from "./innovationsInvoice";
 import { supabaseRequestUrl } from "@/lib/supabaseDevTransport";
@@ -28,7 +32,6 @@ import { toast } from "@/hooks/use-toast";
  */
 
 // Links placed in outgoing documents must use the public site, not the admin host.
-const PUBLIC_SITE_ORIGIN = "https://classicvisions.net";
 const DS_BASE = "/ds";
 const DESIGN_SYSTEM_CSS = `${DS_BASE}/_ds/classic-visions-design-system-e309148b-2428-4341-97fd-7a73961abd15/styles.css`;
 const MATERIAL_SYMBOLS_CSS = "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200";
@@ -107,34 +110,9 @@ declare global {
     __docStudioLoadInvoice?: typeof loadInnovationsInvoice;
     __docStudioFunctionsBase?: string;
     __docStudioCreatePayLink?: typeof createInvoicePayLink;
+    __docStudioVerifyPayLink?: typeof verifyInvoicePayLink;
+    __docStudioPreviewPayment?: (payment: WalkInPaymentSummary) => void;
   }
-}
-
-interface InvoicePayLinkInput {
-  amount: number;
-  customerName: string;
-  customerEmail: string;
-  reference?: string;
-  reason?: string;
-}
-
-/**
- * Mints a one-time /pay link (amount fixed server-side) for an invoice email.
- * Same RPC and staff-role check as the walk-in "request by email" flow; the
- * token is only ever placed in the email the studio is about to send.
- */
-async function createInvoicePayLink(input: InvoicePayLinkInput): Promise<string> {
-  const { data, error } = await (supabase.rpc as any)("publish_walk_in_payment", {
-    p_amount: input.amount,
-    p_customer_name: input.customerName,
-    p_origin: "email_request",
-    p_customer_email: input.customerEmail,
-    p_order_reference: input.reference || null,
-    p_reason: input.reason || null,
-  });
-  const token = (data as { token?: string } | null)?.token;
-  if (error || !token) throw new Error(error?.message || "Could not create the payment link.");
-  return `${PUBLIC_SITE_ORIGIN}/pay?token=${encodeURIComponent(token)}`;
 }
 
 let assetsPromise: Promise<void> | null = null;
@@ -267,6 +245,7 @@ const DocStudioEmbed = () => {
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [paymentPreview, setPaymentPreview] = useState<WalkInPaymentSummary | null>(null);
 
   const retry = useCallback(() => {
     assetsPromise = null;
@@ -294,6 +273,15 @@ const DocStudioEmbed = () => {
     const invoiceLoader: typeof loadInnovationsInvoice = (number, account) => loadInnovationsInvoice(number, account, invoiceController.signal);
     window.__docStudioLoadInvoice = invoiceLoader;
     window.__docStudioCreatePayLink = createInvoicePayLink;
+    window.__docStudioVerifyPayLink = verifyInvoicePayLink;
+    const openPaymentPreview = (payment: WalkInPaymentSummary) => {
+      if (!Number.isFinite(payment.amount) || payment.amount <= 0 || payment.currency !== "052" || !payment.customerName.trim()) {
+        toast({ title: "Invoice preview unavailable", description: "Reopen the invoice and check its customer and amount." });
+        return;
+      }
+      setPaymentPreview({ ...payment });
+    };
+    window.__docStudioPreviewPayment = openPaymentPreview;
     window.__docStudioFunctionsBase = supabaseRequestUrl(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1`, import.meta.env.VITE_SUPABASE_URL, import.meta.env.DEV, window.location.origin);
     (async () => {
       const [markup] = await Promise.all([fetchTemplateMarkup(), loadAssets()]);
@@ -317,6 +305,8 @@ const DocStudioEmbed = () => {
       invoiceController.abort();
       if (window.__docStudioLoadInvoice === invoiceLoader) delete window.__docStudioLoadInvoice;
       if (window.__docStudioCreatePayLink === createInvoicePayLink) delete window.__docStudioCreatePayLink;
+      if (window.__docStudioVerifyPayLink === verifyInvoicePayLink) delete window.__docStudioVerifyPayLink;
+      if (window.__docStudioPreviewPayment === openPaymentPreview) delete window.__docStudioPreviewPayment;
     };
   }, [attempt, navigate, user?.id]);
 
@@ -349,6 +339,14 @@ const DocStudioEmbed = () => {
         style={ready ? undefined : { display: "none" }}
       />
       {ready && <DocStudioFileManager host={hostRef.current} />}
+      <Dialog open={paymentPreview !== null} onOpenChange={(open) => { if (!open) setPaymentPreview(null); }}>
+        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto" aria-label="Customer payment page preview">
+          <DialogTitle>Customer payment page preview</DialogTitle>
+          <DialogDescription>Exact invoice details in the customer confirmation layout. Preview only: no link is created, and payment is disabled. The live link is checked before your email is sent.</DialogDescription>
+          {paymentPreview && <PayPage previewPayment={paymentPreview} />}
+          <Button variant="outline" onClick={() => setPaymentPreview(null)}>Return to invoice email</Button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
