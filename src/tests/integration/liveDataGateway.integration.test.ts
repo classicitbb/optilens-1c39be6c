@@ -13,6 +13,18 @@ describe("on-demand live-data gateway contract", () => {
     expect(read("drizzle/migrations/0006_live_data_gateway_all_customers.sql")).toBe(migration);
   });
 
+  it("restricts exact invoice lookup to the staff gateway, including status access, and keeps migration mirrors identical", () => {
+    const gateway = read("supabase/functions/live-data-gateway/index.ts");
+    const migration = read("supabase/migrations/20261224150000_staff_invoice_by_number.sql");
+    expect(migration).toContain("'innovations.staff_invoice_by_number'");
+    expect(migration).toBe(read("drizzle/migrations/0021_staff_invoice_by_number.sql"));
+    expect(gateway).toContain('["innovations.all_orders", "optilens.all_deliveries", "innovations.staff_invoice_by_number"]');
+    expect(gateway).toContain('if (!isStaff) return json(req, { error: "This live-data view is available to staff only." }, 403)');
+    expect(gateway).toContain('row.operation === "innovations.staff_invoice_by_number" && !isStaff');
+    const browser = read("src/lib/liveDataGateway.ts");
+    expect(browser.match(/operation !== "innovations.staff_invoice_by_number"/g)).toHaveLength(2);
+  });
+
   it("keeps transient requests service-role only", () => {
     const migration = read("supabase/migrations/20260710170000_live_data_gateway.sql");
     expect(migration).toContain("REVOKE ALL ON public.live_data_gateway_requests FROM anon, authenticated, PUBLIC");

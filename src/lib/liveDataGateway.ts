@@ -7,6 +7,7 @@ export type LiveDataOperation =
   | "innovations.customer_orders"
   | "optilens.customer_deliveries"
   | "innovations.all_orders"
+  | "innovations.staff_invoice_by_number"
   | "optilens.all_deliveries";
 
 type GatewayEnvelope<T> = {
@@ -180,7 +181,7 @@ export async function requestLiveData<T>(
   try {
     queued = await invokeGateway<T>(requestBody);
   } catch (error) {
-    if (isLocalRuntime() && isEdgeFunctionTransportError(error)) {
+    if (operation !== "innovations.staff_invoice_by_number" && isLocalRuntime() && isEdgeFunctionTransportError(error)) {
       return requestLocalLiveData<T>(operation, args, options);
     }
     throw error;
@@ -195,7 +196,7 @@ export async function requestLiveData<T>(
     try {
       status = await invokeGateway<T>({ action: "status", request_id: queued.request_id });
     } catch (error) {
-      if (isLocalRuntime() && isEdgeFunctionTransportError(error)) {
+      if (operation !== "innovations.staff_invoice_by_number" && isLocalRuntime() && isEdgeFunctionTransportError(error)) {
         return requestLocalLiveData<T>(operation, args, options);
       }
       throw error;
