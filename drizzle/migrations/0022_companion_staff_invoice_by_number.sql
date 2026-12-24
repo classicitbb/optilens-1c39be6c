@@ -1,0 +1,2 @@
+-- Companion entry approved to let the standard tracked runner apply the pending 0021_staff_invoice_by_number migration.
+-- This entry intentionally contains no additional database changes.
