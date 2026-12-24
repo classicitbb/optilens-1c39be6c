@@ -5,14 +5,29 @@ export interface InnovationsInvoice {
   invoice: { id: number; invoice_date?: string | null; patient?: string | null; total?: number | null } | null;
   lines: Array<{ description: string | null; quantity: number | null; unit_price: number | null; amount: number | null }>;
   source_status?: string;
+  customer?: { innovations_customer_id: number; account_number: string; name: string };
 }
 
 export function invoiceBillingFields(data: InnovationsInvoice, invoiceId: number) {
   if (!data.invoice || Number(data.invoice.id) !== invoiceId) throw new Error('Invoice not found.');
   if (!data.lines?.length) throw new Error('No itemized invoice lines are available. The template has not changed.');
+  const roundingNotes: string[] = [];
   const rows = data.lines.map((line, index) => {
     if (line.amount == null || !Number.isFinite(Number(line.amount))) throw new Error('An invoice line has no amount. The template has not changed.');
     const amount = Math.round(Number(line.amount) * 100) / 100;
+    if (data.source_status === 'live') {
+      const quantity = line.quantity, sourceUnit = line.unit_price;
+      if (quantity == null || sourceUnit == null || !Number.isFinite(quantity) || !Number.isFinite(sourceUnit) ||
+          Math.abs(quantity * sourceUnit - amount) > 0.005001) {
+        throw new Error('Invoice line quantity, unit price or amount could not be reconciled. The template has not changed.');
+      }
+      // Studio computes extended prices from qty × unit without per-line rounding.
+      // Preserve the source quantity and cent amount; disclose any effective rate
+      // normalization due solely to SQL decimal rounding, rather than losing cents.
+      const unit = quantity !== 0 && Math.abs(quantity * sourceUnit - amount) > 0.0000001 ? amount / quantity : sourceUnit;
+      if (unit !== sourceUnit) roundingNotes.push(`Line ${index + 1}: source unit price ${sourceUnit}, effective unit price ${unit} preserves source amount ${amount.toFixed(2)}.`);
+      return { id: `innovations-${invoiceId}-${index}`, code: '', desc: line.description ?? '', qty: String(quantity), unit: String(unit), taxable: false };
+    }
     const quantity = line.quantity != null && Number.isFinite(Number(line.quantity)) && Number(line.quantity) !== 0 ? Number(line.quantity) : 1;
     const unit = line.unit_price != null && Number.isFinite(Number(line.unit_price)) && Math.abs(quantity * Number(line.unit_price) - amount) < 0.0000001
       ? Number(line.unit_price) : amount / quantity;
@@ -21,6 +36,7 @@ export function invoiceBillingFields(data: InnovationsInvoice, invoiceId: number
   const lineCents = data.lines.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0);
   let note = `Imported from Innovations invoice ${invoiceId}. Amounts are copied from the source; VAT is not added again.`;
   if (data.invoice.patient) note += ` Patient: ${data.invoice.patient}.`;
+  if (roundingNotes.length) note += ` Source rounding: ${roundingNotes.join(' ')}`;
   if (data.invoice.total != null) {
     if (!Number.isFinite(Number(data.invoice.total))) throw new Error('The invoice total is invalid. The template has not changed.');
     const adjustmentCents = Math.round(Number(data.invoice.total) * 100) - lineCents;
@@ -32,33 +48,21 @@ export function invoiceBillingFields(data: InnovationsInvoice, invoiceId: number
   return { blRows: rows, blDate: data.invoice.invoice_date?.slice(0, 10) || '', blDue: '', blPO: '', blToName: '', blToAttn: '', blCurrency: 'BBD', blVatEnabled: false, blDiscount: '', blShipping: '', blAmountPaid: '', blPaidRef: '', blNotes: note };
 }
 
-// Invoice lines remain a private, account-scoped read. Statement mirrors only
-// resolve the account; their ledger entries must never substitute for item lines.
-export async function loadInnovationsInvoice(rawNumber: string, account: string, signal?: AbortSignal) {
+// Staff gateway resolves the exact source invoice and billed account directly.
+ // Existing portal customer_invoice remains account-scoped and unchanged.
+export async function loadInnovationsInvoice(rawNumber: string, _account: string, signal?: AbortSignal) {
   if (!/^\d+$/.test(rawNumber.trim()) || !Number.isSafeInteger(Number(rawNumber)) || Number(rawNumber) <= 0) throw new Error('Enter a positive Innovations invoice number.');
   const invoiceId = Number(rawNumber);
-  // The invoice number alone identifies the customer through the synced statements; a
-  // selected customer is only a fallback for invoices that are not synced yet.
-  const { data: lines, error: linesError } = await supabase.from('statement_lines').select('innovations_statement_id').eq('invoice_id', invoiceId).limit(1001);
-  if (linesError) throw linesError;
-  const statementIds = [...new Set((lines || []).map(line => line.innovations_statement_id))];
-  let accounts: string[] = [];
-  if (statementIds.length && (lines?.length || 0) <= 1000) {
-    const { data: statements, error: statementError } = await supabase.from('statements').select('account_number').in('innovations_statement_id', statementIds).limit(1001);
-    if (statementError) throw statementError;
-    if ((statements?.length || 0) <= 1000) accounts = [...new Set((statements || []).map(row => row.account_number).filter(Boolean))] as string[];
+  const data = await requestLiveData<InnovationsInvoice>('innovations.staff_invoice_by_number', { invoice_id: invoiceId }, { signal });
+  if (data.source_status !== 'live') throw new Error('The private invoice source is unavailable. The template has not changed.');
+  const fields = invoiceBillingFields(data, invoiceId);
+  const billed = data.customer;
+  if (!billed || !Number.isSafeInteger(billed.innovations_customer_id) || billed.innovations_customer_id <= 0 || !billed.account_number || !billed.name) {
+    throw new Error('The invoice billed customer could not be identified. The template has not changed.');
   }
-  const accountNumber = accounts.length === 1 ? accounts[0] : account;
-  if (!accountNumber) {
-    throw new Error(accounts.length > 1
-      ? 'Select the invoice customer under Fill from customer, then import again.'
-      : `Invoice ${invoiceId} is not in the synced statements yet, so its customer cannot be found. Try again after the next sync.`);
-  }
-  const { data: customer, error } = await supabase.from('customers').select('id,name,account_number,address,innovations_customer_id,portal_orders_use_bill_to_account').eq('account_number', accountNumber).single();
-  if (error || !customer) throw new Error('The invoice customer could not be resolved. Select its customer account and try again.');
-  const data = await requestLiveData<InnovationsInvoice>('innovations.customer_invoice', { invoice_id: invoiceId }, {
-    websiteCustomerId: customer.id, signal,
-    localFallbackTarget: { accountNumber: customer.account_number, innovationsCustomerId: customer.innovations_customer_id, ordersUseBillToAccount: customer.portal_orders_use_bill_to_account },
-  });
-  return { ...invoiceBillingFields(data, invoiceId), blToCompany: customer.name || '', blToAddr: customer.address || '', selectedBillingCustomer: customer.account_number || '' };
+  // Optional address enrichment only on exact dual identity. No portal profile required,
+  // and never use a previously selected account to identify or overwrite the billed party.
+  const { data: customer } = await supabase.from('customers').select('address')
+    .eq('innovations_customer_id', billed.innovations_customer_id).eq('account_number', billed.account_number).maybeSingle();
+  return { ...fields, blToCompany: billed.name, blToAddr: customer?.address || '', selectedBillingCustomer: billed.account_number };
 }

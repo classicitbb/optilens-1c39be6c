@@ -40,53 +40,51 @@ describe('Innovations invoice import', () => {
     const data = invoice(); data.lines[0].amount = null;
     expect(() => invoiceBillingFields(data, 123)).toThrow('no amount');
   });
-  it('falls back to the selected account for invoices absent from synced statements', async () => {
-    const responses: Record<string, unknown> = {
-      statement_lines: { data: [] },
-      customers: { data: { id: 7, name: 'Optician', account_number: 'OPT', address: 'Address', innovations_customer_id: 9 } },
-    };
-    mocks.from.mockImplementation((table: string) => {
-      const query = { select: () => query, eq: () => query, in: () => query, limit: () => Promise.resolve(responses[table]), single: () => Promise.resolve(responses[table]) };
-      return query;
-    });
-    mocks.request.mockResolvedValue(invoice());
-    const result = await loadInnovationsInvoice('123', 'OPT');
-    expect(mocks.from).toHaveBeenCalledWith('customers');
-    expect(mocks.request).toHaveBeenCalledWith('innovations.customer_invoice', { invoice_id: 123 }, expect.objectContaining({ websiteCustomerId: 7 }));
-    expect(result).toMatchObject({ blToCompany: 'Optician', blToAddr: 'Address', selectedBillingCustomer: 'OPT' });
+  it('finds an unsynced invoice by number alone using the staff gateway, no statement queries', async () => {
+    const accountQuery = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn().mockResolvedValue({ data: { address: 'Address' } }) };
+    accountQuery.select.mockReturnValue(accountQuery);
+    accountQuery.eq.mockReturnValue(accountQuery);
+    mocks.from.mockClear().mockReturnValue(accountQuery);
+    mocks.request.mockClear().mockResolvedValue({ ...invoice(), source_status: 'live', customer: { innovations_customer_id: 7, account_number: 'AONE', name: 'Example Optical' } });
+    const result = await loadInnovationsInvoice('123', '');
+    expect(mocks.request).toHaveBeenCalledWith('innovations.staff_invoice_by_number', { invoice_id: 123 }, { signal: undefined });
+    expect(mocks.from.mock.calls).toEqual([['customers']]);
+    expect(accountQuery.eq.mock.calls).toEqual([['innovations_customer_id', 7], ['account_number', 'AONE']]);
+    expect(result).toMatchObject({ blToCompany: 'Example Optical', blToAddr: 'Address', selectedBillingCustomer: 'AONE' });
+    expect(result.blRows[0]).toMatchObject({ desc: 'Lens', qty: '2', unit: '50' });
+    expect(await loadInnovationsInvoice('123', 'STALE')).toMatchObject({ selectedBillingCustomer: 'AONE' });
   });
-  it('requires a valid numeric invoice before querying', async () => {
+  it('allows a portal-less or unmapped billed customer without guessing an address', async () => {
+    const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: null }) };
+    mocks.from.mockReturnValue(query);
+    mocks.request.mockResolvedValue({ ...invoice(), source_status: 'live', customer: { innovations_customer_id: 7, account_number: 'AONE', name: 'Example Optical' } });
+    expect(await loadInnovationsInvoice('123', '')).toMatchObject({ blToCompany: 'Example Optical', blToAddr: '', selectedBillingCustomer: 'AONE' });
+  });
+  it('rejects invalid identifiers, unavailable source and an unposted order before any document changes', async () => {
     await expect(loadInnovationsInvoice('123x', '')).rejects.toThrow('positive');
+    mocks.request.mockResolvedValueOnce({ source_status: 'offline', invoice: null, lines: [] });
+    await expect(loadInnovationsInvoice('123', '')).rejects.toThrow('unavailable');
+    mocks.request.mockResolvedValueOnce({ source_status: 'live', invoice: null, lines: [] });
+    await expect(loadInnovationsInvoice('123', '')).rejects.toThrow('not found');
+    mocks.request.mockResolvedValueOnce({ ...invoice(), source_status: 'live' });
+    await expect(loadInnovationsInvoice('123', '')).rejects.toThrow('billed customer');
   });
-  it('resolves an unselected account from statement references before fetching private item lines', async () => {
-    const responses: Record<string, unknown> = {
-      statement_lines: { data: [{ innovations_statement_id: 17 }] },
-      statements: { data: [{ account_number: 'OPT' }] },
-      customers: { data: { id: 7, name: 'Optician', account_number: 'OPT', address: 'Address' } },
-    };
-    mocks.from.mockImplementation((table: string) => {
-      const query = { select: () => query, eq: () => query, in: () => query, limit: () => Promise.resolve(responses[table]), single: () => Promise.resolve(responses[table]) };
-      return query;
-    });
-    mocks.request.mockResolvedValue(invoice());
-    expect(await loadInnovationsInvoice('123', '')).toMatchObject({ selectedBillingCustomer: 'OPT' });
-    responses.statements = { data: [{ account_number: 'OPT' }, { account_number: 'OTHER' }] };
-    await expect(loadInnovationsInvoice('123', '')).rejects.toThrow('Select the invoice customer');
-    responses.statement_lines = { data: [] };
-    await expect(loadInnovationsInvoice('123', '')).rejects.toThrow('not in the synced statements');
+  it('preserves the exact source quantity and unit price without representing a missing value as a line', () => {
+    const data = { ...invoice(), source_status: 'live' };
+    data.lines = [{ description: 'Item', quantity: 0, unit_price: 50, amount: 0 }];
+    data.invoice!.total = 0;
+    expect(invoiceBillingFields(data, 123).blRows[0]).toMatchObject({ qty: '0', unit: '50' });
+    data.lines[0].quantity = null;
+    expect(() => invoiceBillingFields(data, 123)).toThrow('reconciled');
   });
-  it('lets the invoice number decide the customer over a stale selection', async () => {
-    const responses: Record<string, unknown> = {
-      statement_lines: { data: [{ innovations_statement_id: 17 }] },
-      statements: { data: [{ account_number: 'OPT' }] },
-      customers: { data: { id: 7, name: 'Optician', account_number: 'OPT', address: 'Address' } },
-    };
-    mocks.from.mockImplementation((table: string) => {
-      const query = { select: () => query, eq: () => query, in: () => query, limit: () => Promise.resolve(responses[table]), single: () => Promise.resolve(responses[table]) };
-      return query;
-    });
-    mocks.request.mockResolvedValue(invoice());
-    expect(await loadInnovationsInvoice('123', 'STALE')).toMatchObject({ selectedBillingCustomer: 'OPT' });
+  it('preserves rounded line totals and discloses original unit price without inventing a line', () => {
+    const data = { ...invoice(), source_status: 'live' };
+    data.lines = [{ description: 'Item', quantity: 3, unit_price: 3.335, amount: 10.01 }];
+    data.invoice!.total = 10.01;
+    const fields = invoiceBillingFields(data, 123);
+    expect(fields.blRows).toHaveLength(1);
+    expect(Number(fields.blRows[0].unit) * 3).toBeCloseTo(10.01);
+    expect(fields.blNotes).toContain('source unit price 3.335');
   });
   it.each(['invoice', 'quote'])('fills a separate %s draft and leaves the existing saved document detached', async (type) => {
     const { studio, win } = studioFixture();
