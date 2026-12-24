@@ -210,6 +210,9 @@ const ContactPickerSelect = ({
       <PopoverContent
         className="w-[var(--radix-popover-trigger-width)] min-w-[240px] p-1"
         align="start"
+        // The parent modal may lock pointer events on the body; this portalled
+        // non-modal list must remain interactive without unlocking the backdrop.
+        style={{ pointerEvents: "auto" }}
         // Keep focus in the field so typing continues uninterrupted.
         onOpenAutoFocus={(e) => e.preventDefault()}
         onInteractOutside={(e) => {

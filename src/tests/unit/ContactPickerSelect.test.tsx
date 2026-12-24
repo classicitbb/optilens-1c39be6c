@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import ContactPickerSelect from "@/components/admin/ContactPickerSelect";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const contacts = [
   { id: "c1", name: "20/20 Optical", is_company: true, parent_id: null, business_name: null, email: null, phone: null },
@@ -68,6 +69,34 @@ describe("ContactPickerSelect", () => {
     fireEvent.keyDown(field, { key: "ArrowDown" });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(onValueChange).toHaveBeenLastCalledWith("p1");
+  });
+
+  it("keeps the portalled list clickable inside a modal without unlocking the modal backdrop", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Test contact</DialogTitle>
+            <DialogDescription>Mock contact selection</DialogDescription>
+            <ContactPickerSelect value="" onValueChange={onValueChange} />
+          </DialogContent>
+        </Dialog>
+      </QueryClientProvider>,
+    );
+
+    const field = screen.getByRole("combobox") as HTMLInputElement;
+    clickInto(field);
+    const option = (await screen.findByText("Ana Smith", { exact: false })).closest("button")!;
+    // Dialogs lock body pointer events. A non-modal portalled contact list must
+    // explicitly stay interactive, otherwise real pointer clicks miss its rows.
+    expect(document.body.style.pointerEvents).toBe("none");
+    expect(getComputedStyle(option).pointerEvents).toBe("auto");
+    fireEvent.click(option);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenCalledWith("p1");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByText("No contact")).toBeNull();
   });
 
   it("closes on Escape", async () => {
