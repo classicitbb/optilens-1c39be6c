@@ -7,7 +7,7 @@ import {
   rejectDisallowedOrigin,
 } from "../_shared/http/cors.ts";
 
-const VERSION = "2026-11-14.1";
+const VERSION = "2026-12-24.1";
 const REQUEST_TTL_MS = 60_000;
 const AGENT_ONLINE_MS = 90_000;
 const MAX_RESPONSE_BYTES = 1_000_000;
@@ -26,6 +26,7 @@ const OPERATIONS = {
   "optilens.customer_deliveries": { source: "optilens", feature: "live-order-status" },
   // Staff-only views across every customer (lab work-in-progress, shipments).
   "innovations.all_orders": { source: "innovations", feature: "live-order-status" },
+  "innovations.staff_invoice_by_number": { source: "innovations", feature: "statements" },
   "optilens.all_deliveries": { source: "optilens", feature: "live-order-status" },
 } as const;
 
@@ -33,7 +34,7 @@ type Operation = keyof typeof OPERATIONS;
 
 // Not tied to one customer: staff only, no customer mapping, and an agent must
 // advertise the capability explicitly (an agent that predates them never does).
-const ALL_CUSTOMER_OPERATIONS = new Set<Operation>(["innovations.all_orders", "optilens.all_deliveries"]);
+const ALL_CUSTOMER_OPERATIONS = new Set<Operation>(["innovations.all_orders", "optilens.all_deliveries", "innovations.staff_invoice_by_number"]);
 const isAllCustomerOperation = (operation: Operation) => ALL_CUSTOMER_OPERATIONS.has(operation);
 type JsonObject = Record<string, unknown>;
 
@@ -84,7 +85,12 @@ function sanitizeArguments(operation: Operation, raw: unknown): JsonObject {
     if (!statementId) throw new Error("statement_id must be a positive integer.");
     return { statement_id: statementId };
   }
-  if (operation === "innovations.customer_invoice") {
+  if (operation === "innovations.customer_invoice" || operation === "innovations.staff_invoice_by_number") {
+    if (operation === "innovations.staff_invoice_by_number" &&
+      !(typeof input.invoice_id === "number" ||
+        (typeof input.invoice_id === "string" && /^\d+$/.test(input.invoice_id.trim())))) {
+      throw new Error("invoice_id must be a positive integer.");
+    }
     const invoiceId = integer(input.invoice_id);
     if (!invoiceId) throw new Error("invoice_id must be a positive integer.");
     return { invoice_id: invoiceId };
@@ -455,7 +461,7 @@ function offlineLiveDataResponse(operation: Operation, customer: CustomerMapping
   if (operation === "innovations.customer_statement") {
     return { ...base, statement: null, lines: [] };
   }
-  if (operation === "innovations.customer_invoice") return { ...base, invoice: null, lines: [] };
+  if (operation === "innovations.customer_invoice" || operation === "innovations.staff_invoice_by_number") return { ...base, invoice: null, lines: [] };
 
   return null;
 }
@@ -738,7 +744,7 @@ async function handleClientRequest(req: Request, body: JsonObject) {
 async function handleClientStatus(req: Request, body: JsonObject) {
   const context = await clientContext(req);
   if (context.response) return context.response;
-  const { auth } = context;
+  const { auth, isStaff } = context;
   const requestId = typeof body.request_id === "string" ? body.request_id : "";
   if (!requestId) return json(req, { error: "request_id is required." }, 400);
   await expireStaleRequests(auth.supabaseAdminClient);
@@ -750,6 +756,7 @@ async function handleClientStatus(req: Request, body: JsonObject) {
     .eq("requested_by", auth.user.id)
     .maybeSingle();
   if (error || !row) return json(req, { error: "Live-data request was not found." }, 404);
+  if (row.operation === "innovations.staff_invoice_by_number" && !isStaff) return json(req, { error: "This live-data view is available to staff only." }, 403);
   if (row.status === "completed") {
     await auth.supabaseAdminClient.from("live_data_gateway_requests").update({ consumed_at: new Date().toISOString() }).eq("id", row.id);
     return json(req, {

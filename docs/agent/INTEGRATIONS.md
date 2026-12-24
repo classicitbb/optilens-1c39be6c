@@ -186,3 +186,7 @@ The ERP Accounts list edits the portal customer account number through the exist
 ## 2026-11-20 — Classic Visions MCP and Live
 
 MCP live anonymous metadata and initialization challenge pass on November 20, 2026, superseding the historical 404. This does not verify authenticated identity, deployed tool inventory or ChatGPT connection. Local 0.5.0 generated function is pending approved release. ChatGPT Live supports available connected plugins; required host approvals are on-screen. MCP_SERVER_URL is the anonymous diagnostic input; no new credentials or services.
+
+
+## Staff-only exact Innovations invoice lookup — local review, 2026-12-24
+New operation innovations.staff_invoice_by_number uses the existing authenticated staff live gateway and requires source worker capability advertisement. It queues no website customer, accepts a single positive invoice ID, resolves billed account from Innovations invoice.CustomerID and itemized lines only, rejects unavailable/void/unidentified records, and refuses direct localhost fallback. Existing portal invoice requests remain scoped to selected account. The draft migration is paired with the private worker and must be applied/deployed only after specific approval; use synthetic fixtures and role/status/replay checks before release. No production data or setting changes made.
