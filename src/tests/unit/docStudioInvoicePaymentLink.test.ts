@@ -6,7 +6,7 @@ const token = 'a'.repeat(64);
 const url = `https://classicvisions.net/pay?token=${token}`;
 const script = readFileSync('public/ds/studio-logic.js', 'utf8');
 function fixture() {
-  const win = { __dcLogicBase: class {}, __dcLogicClasses: {} as Record<string, new () => any>, __docStudioCreatePayLink: vi.fn().mockResolvedValue(url), dispatchEvent: vi.fn() };
+  const win = { __dcLogicBase: class {}, __dcLogicClasses: {} as Record<string, new () => any>, __docStudioCreatePayLink: vi.fn().mockResolvedValue(url), __docStudioVerifyPayLink: vi.fn().mockResolvedValue(undefined), __docStudioPreviewPayment: vi.fn(), dispatchEvent: vi.fn() };
   vm.runInNewContext(script, { window: win, document, clearTimeout, setTimeout, CustomEvent });
   const studio = new win.__dcLogicClasses.studio();
   studio.setState = (patch: any, done?: () => void) => { Object.assign(studio.state, typeof patch === 'function' ? patch(studio.state) : patch); done?.(); };
@@ -16,6 +16,11 @@ function fixture() {
   return {studio,win};
 }
 describe('Doc Studio invoice payment links', () => {
+  it('opens a read-only customer preview for the exact draft without creating or sending a payment link', async () => {
+    const {studio,win}=fixture(); await studio.emailInvoice(); studio.previewInvoicePayment();
+    expect(win.__docStudioPreviewPayment).toHaveBeenCalledExactlyOnceWith({amount:226,customerName:'Synthetic',reason:'Invoice SYNTHETIC-123',currency:'052',hasEmail:true});
+    expect(win.__docStudioCreatePayLink).not.toHaveBeenCalled(); expect(studio.docApi).not.toHaveBeenCalled();
+  });
   it('previews a non-clickable pending link, clears stale recipients, and sends the exact balance and valid link', async () => {
     const {studio,win}=fixture(); await studio.emailInvoice();
     expect(studio.state.emailTo).toBe('billed@example.invalid'); expect(studio.state.emailCc).toBe(''); expect(studio.state.emailBcc).toBe('');

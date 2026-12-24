@@ -33,15 +33,18 @@ type Step = "choose" | "code" | "confirm" | "self-serve";
  * `walkin-pay` Edge Function, which returns only the name, amount and reason
  * for the one payment whose token or code the customer holds.
  */
-const PayPage = () => {
+// Staff can render the actual confirmation screen from a draft snapshot.
+// This prop is never populated by a public URL or query string.
+const PayPage = ({ previewPayment }: { previewPayment?: WalkInPaymentSummary } = {}) => {
+  const isPreview = previewPayment !== undefined;
   const [searchParams] = useSearchParams();
   const emailedToken = searchParams.get("token");
 
-  const [step, setStep] = useState<Step>(emailedToken ? "confirm" : "choose");
+  const [step, setStep] = useState<Step>(isPreview || emailedToken ? "confirm" : "choose");
   const [linkRef, setLinkRef] = useState<WalkInLinkRef | null>(
-    emailedToken ? { token: emailedToken } : null,
+    !isPreview && emailedToken ? { token: emailedToken } : null,
   );
-  const [payment, setPayment] = useState<WalkInPaymentSummary | null>(null);
+  const [payment, setPayment] = useState<WalkInPaymentSummary | null>(previewPayment ?? null);
   const [settings, setSettings] = useState<WalkInPaySettings | null>(null);
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
@@ -51,12 +54,13 @@ const PayPage = () => {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isPreview) return;
     fetchWalkInPaySettings().then(setSettings).catch(() => setSettings(null));
-  }, []);
+  }, [isPreview]);
 
   // An emailed link resolves itself on arrival.
   useEffect(() => {
-    if (!emailedToken) return;
+    if (isPreview || !emailedToken) return;
     setBusy(true);
     resolveWalkInPayment({ token: emailedToken })
       .then(setPayment)
@@ -65,11 +69,12 @@ const PayPage = () => {
         setStep("choose");
       })
       .finally(() => setBusy(false));
-  }, [emailedToken]);
+  }, [emailedToken, isPreview]);
 
   const handleTurnstileExpire = useCallback(() => setTurnstileToken(null), []);
 
   const submitCode = async () => {
+    if (isPreview) return;
     setError(null);
     setBusy(true);
     try {
@@ -86,7 +91,7 @@ const PayPage = () => {
   };
 
   const payNow = async () => {
-    if (!linkRef) return;
+    if (isPreview || !linkRef) return;
     setError(null);
     setBusy(true);
     try {
@@ -99,6 +104,7 @@ const PayPage = () => {
   };
 
   const paySelfServe = async () => {
+    if (isPreview) return;
     setError(null);
     const amount = Number(selfServe.amount);
     if (!selfServe.name.trim()) return setError("Please enter your name.");
@@ -130,13 +136,13 @@ const PayPage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-muted/30 px-4 py-10">
-      <Seo
+    <div className={isPreview ? "rounded-md bg-muted/30 px-4 py-6" : "min-h-screen bg-muted/30 px-4 py-10"}>
+      {!isPreview && <Seo
         title="Pay Classic Visions"
         description="Pay Classic Visions securely from your own device."
         canonicalPath="/pay"
         noindex
-      />
+      />}
       <div className="mx-auto w-full max-w-md">
         <div className="mb-6 text-center">
           <h1 className="text-2xl font-bold">Pay Classic Visions</h1>
@@ -246,7 +252,7 @@ const PayPage = () => {
                   <p className="text-xs text-muted-foreground">
                     If this is not your payment, stop and speak to a member of staff.
                   </p>
-                  <Button size="lg" onClick={payNow} disabled={busy}>
+                  <Button size="lg" onClick={isPreview ? undefined : payNow} disabled={busy || isPreview}>
                     {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
                     Pay {amountLabel}
                   </Button>
