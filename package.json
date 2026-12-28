@@ -159,7 +159,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "drizzle-kit": "0.x",
     "drizzle-orm": "0.x",
-    "eslint": "^10.7.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.15.0",
