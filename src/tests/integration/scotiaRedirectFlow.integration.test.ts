@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createHmac, webcrypto } from "node:crypto";
+import { baseSaleParams, computeExtendedHash } from "../../../supabase/functions/_shared/scotia/ipgConnect";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -52,6 +54,51 @@ describe("Scotia redirect payment flow", () => {
     expect(checkout).toContain("prepareScotiaPayment");
     expect(checkout).toContain("redirectToScotiaPayment(prepared)");
     expect(read("src/lib/payments/scotiaConnect.ts")).toContain('form.target = "_top"');
+  });
+
+  it("transmits the 02 challenge preference in the signed sale form without disabling 3DS", async () => {
+    // jsdom does not consistently provide Web Crypto subtle; use Node's
+    // standards-compliant implementation locally, and restore after the test.
+    vi.stubGlobal("crypto", webcrypto);
+    try {
+      const fields = baseSaleParams({ storeId: "fixture-store", timezone: "America/Barbados" }, {
+        chargetotal: "1.00",
+        responseSuccessURL: "https://example.test/success",
+        responseFailURL: "https://example.test/fail",
+      });
+      const secret = "test-fixture-not-a-real-secret";
+      expect(fields.threeDSRequestorChallengeIndicator).toBe("02");
+      expect(fields).not.toHaveProperty("authenticateTransaction");
+      const form: Record<string, string> = { ...fields, oid: "TEST-NO-REQUEST" };
+      const independentPayload = ["1.00", "combinedpage", "052", "HMACSHA256", "en_GB",
+        "TEST-NO-REQUEST", "https://example.test/fail", "https://example.test/success",
+        "fixture-store", "02", "America/Barbados", fields.txndatetime, "sale"].join("|");
+      const hashExtended = await computeExtendedHash(form, secret);
+      expect(hashExtended).toBe(createHmac("sha256", secret).update(independentPayload).digest("base64"));
+      expect(await computeExtendedHash({ ...form, threeDSRequestorChallengeIndicator: "01" }, secret)).not.toBe(hashExtended);
+      const withoutPreference = { ...form };
+      delete withoutPreference.threeDSRequestorChallengeIndicator;
+      expect(await computeExtendedHash(withoutPreference, secret)).not.toBe(hashExtended);
+
+      // The probe uses URLSearchParams; the browser forwards every formParams
+      // entry verbatim. Verify serialization without making a gateway request.
+      const encoded = new URLSearchParams({ ...form, hashExtended });
+      expect(encoded.get("threeDSRequestorChallengeIndicator")).toBe("02");
+      expect(encoded.get("hashExtended")).toBe(hashExtended);
+      expect(encoded.has("authenticateTransaction")).toBe(false);
+      const scotia = read("supabase/functions/scotia-payment/index.ts");
+      const walkin = read("supabase/functions/walkin-pay/index.ts");
+      const client = read("src/lib/payments/scotiaConnect.ts");
+      expect(scotia).toContain("new URLSearchParams({ ...formParams, hashExtended })");
+      expect(scotia).toContain("formParams: { ...formParams, hashExtended }");
+      expect(walkin).toContain("formParams.hashExtended = await computeExtendedHash(formParams, cfg.sharedSecret)");
+      expect(walkin).toContain("return { gatewayUrl: GATEWAY_URLS[cfg.env], formParams }");
+      expect(client).toContain("Object.entries(prepared.formParams)");
+      expect(client).toContain("input.name = name");
+      expect(client).toContain("input.value = value");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("uses an RLS-backed completion page instead of trusting query parameters", () => {
