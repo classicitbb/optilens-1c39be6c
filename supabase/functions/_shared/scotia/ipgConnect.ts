@@ -317,6 +317,8 @@ export function baseSaleParams(
     responseFailURL: opts.responseFailURL,
     responseSuccessURL: opts.responseSuccessURL,
     storename: cfg.storeId,
+    // EMV 3DS preference only: the issuer may still require a challenge.
+    threeDSRequestorChallengeIndicator: "02",
     timezone: cfg.timezone,
     txndatetime: txnDateTime(cfg.timezone),
     txntype: "sale",
